@@ -1,40 +1,33 @@
-use actix_web::body::BoxBody;
+use actix_web::FromRequest;
+use actix_web::HttpResponse;
 use actix_web::web::Json;
-use actix_web::{FromRequest, HttpRequest, Responder};
-use actix_web::{HttpResponse, http::header::ContentType};
-use serde::Deserialize;
-use std::ops;
 use std::pin::Pin;
-use utoipa::IntoParams;
 
 pub type Response<T> = Result<Json<T>, super::AppErr>;
 
 pub type Horp = Result<HttpResponse, crate::AppErr>;
 pub type Jorp<T> = Result<Json<T>, crate::AppErr>;
 
-#[derive(Deserialize, IntoParams)]
+#[derive(serde::Deserialize, utoipa::IntoParams)]
 pub struct ListInput {
     #[param(example = 0)]
     pub page: u32,
 }
 
-#[derive(Debug)]
-pub struct Html(pub String);
-
-impl ops::Deref for Html {
-    type Target = String;
-
-    fn deref(&self) -> &String {
-        &self.0
+impl ListInput {
+    pub fn offset(&self) -> u32 {
+        self.page * 32
     }
 }
 
-impl Responder for Html {
-    type Body = BoxBody;
-
-    fn respond_to(self, _: &HttpRequest) -> HttpResponse<Self::Body> {
-        HttpResponse::Ok().content_type(ContentType::html()).body(self.0)
-    }
+#[derive(serde::Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Path)]
+#[allow(dead_code)]
+pub struct ProjectItemId {
+    #[param(example = 1)]
+    pub pid: i64,
+    #[param(example = 1)]
+    pub id: i64,
 }
 
 // #[derive(Debug, Deserialize, Default, Clone)]

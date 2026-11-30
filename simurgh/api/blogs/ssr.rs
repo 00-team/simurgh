@@ -1,30 +1,18 @@
+use actix_web::http::header::ContentType;
 use actix_web::web::{Data, Json, Path, Query};
-use actix_web::{Scope, get};
+use actix_web::{HttpResponse, get};
 use cercis::html::VContent;
 use cercis::prelude::*;
 use chrono::TimeZone;
 use serde::Serialize;
 use sqlx::{Sqlite, SqlitePool};
 use std::collections::{HashMap, HashSet};
-use utoipa::{OpenApi, ToSchema};
+use utoipa::ToSchema;
 
-use crate::docs::UpdatePaths;
-use crate::models::blog::{Blog, BlogCategory, BlogStatus};
+use crate::models::blog::{Blog, BlogCategory};
 use crate::models::project::Project;
-use crate::models::{AppErr, Html, ListInput};
+use crate::models::{AppErr, Horp, ListInput};
 use crate::state::SimurghDb;
-
-#[derive(OpenApi)]
-#[openapi(
-    tags((name = "api::blogs-ssr")),
-    paths(ssr_list, ssr_get),
-    // components(schemas(BlogSSRR)),
-    servers((url = "/projects/{pid}/blogs-ssr")),
-    modifiers(&UpdatePaths)
-)]
-pub struct ApiDoc;
-
-type Response = Result<Html, AppErr>;
 
 macro_rules! icon {
     ($name:ident, $path:literal) => {
@@ -167,18 +155,17 @@ async fn get_cats(
     responses((status = 200, body = String, content_type = "text/html"))
 )]
 /// List
-#[get("/")]
-async fn ssr_list(
+#[get("/ssr/")]
+async fn r_list(
     project: Project, q: Query<ListInput>, db: Data<SimurghDb>,
-) -> Response {
+) -> Horp {
     let now = nest::sys_now() as i64;
     let offset = q.page * 32;
     let blogs = sqlx::query_as! {
         Blog,
-        "select * from blogs where
-        project = ? AND status = ? AND (publish_at IS null OR publish_at < ?)
-        order by id desc limit 32 offset ?",
-        project.id, BlogStatus::Published, now, offset
+        "select * from blogs where project = ? AND publish_at < ?
+            order by id desc limit 32 offset ?",
+        project.id, now, offset
     }
     .fetch_all(&db.sql)
     .await?;
@@ -186,9 +173,9 @@ async fn ssr_list(
     let cats = get_cats(project.id, blogs.as_slice(), &db.sql).await;
 
     let count = sqlx::query! {
-        "select count(1) as count from blogs where
-        project = ? AND status = ? AND (publish_at IS null OR publish_at < ?)",
-        project.id, BlogStatus::Published, now
+        "select count(*) as count from blogs where
+            project = ? AND publish_at < ?",
+        project.id, now
     }
     .fetch_one(&db.sql)
     .await?;
@@ -248,7 +235,7 @@ async fn ssr_list(
     }
     .render();
 
-    Ok(Html(result))
+    Ok(HttpResponse::Ok().content_type(ContentType::html()).body(result))
 }
 
 async fn get_related<'a>(
@@ -257,9 +244,9 @@ async fn get_related<'a>(
     let next = sqlx::query_as! {
         Blog,
         "select * from blogs where
-        project = ? AND id > ? AND status = ? AND (publish_at IS null OR publish_at < ?)
+        project = ? AND id > ? AND publish_at < ?
         order by id asc limit 1",
-        blog.project, blog.id, now, BlogStatus::Published
+        blog.project, blog.id, now
     }
     .fetch_optional(&db.sql)
     .await?;
@@ -267,22 +254,21 @@ async fn get_related<'a>(
     let past = sqlx::query_as! {
         Blog,
         "select * from blogs where
-        project = ? AND id < ? AND status = ? AND (publish_at IS null OR publish_at < ?)
+        project = ? AND id < ? AND publish_at < ?
         order by id desc limit 1",
-        blog.project, blog.id, BlogStatus::Published, now
+        blog.project, blog.id, now
     }
     .fetch_optional(&db.sql)
     .await?;
 
     let related = sqlx::query_as! {
         Blog,
-        "select * from blogs where project = ? and id in (
-            select blog from blog_tag where project = ? AND tag in (
-                select tag from blog_tag where project = ? AND blog = ?
+        "select * from blogs where project = ?1 and id in (
+            select blog from blog_tag where project = ?1 AND tag in (
+                select tag from blog_tag where blog = ?2
             )
-        ) AND status = ? AND (publish_at IS null OR publish_at < ?) limit 3",
-        blog.project, blog.project, blog.project, blog.id,
-        BlogStatus::Published, now
+        ) AND publish_at < ?3 limit 3",
+        blog.project, blog.id, now
     }
     .fetch_all(&db.sql)
     .await?;
@@ -319,20 +305,19 @@ struct BlogSSRR {
 
 #[utoipa::path(
     get,
-    params(("pid" = i64, Path, example = 1), ("slug" = String, Path,)),
+    params(("pid" = i64, Path), ("slug" = String, Path)),
     responses((status = 200, body = BlogSSRR))
 )]
 /// Get
-#[get("/{slug}/")]
-async fn ssr_get(
+#[get("/ssr/{slug}/")]
+async fn r_get(
     project: Project, path: Path<(i64, String)>, db: Data<SimurghDb>,
 ) -> Result<Json<BlogSSRR>, AppErr> {
     let now = nest::sys_now() as i64;
     let blog = sqlx::query_as! {
         Blog,
-        "select * from blogs where project = ? AND slug = ? AND status = ?
-        AND (publish_at IS null OR publish_at < ?)",
-        project.id, path.1, BlogStatus::Published, now
+        "select * from blogs where project = ? AND slug = ? AND publish_at < ?",
+        project.id, path.1, now
     }
     .fetch_one(&db.sql)
     .await?;
@@ -386,8 +371,4 @@ async fn ssr_get(
     .render();
 
     Ok(Json(BlogSSRR { blog: blog.clone(), html }))
-}
-
-pub fn router() -> Scope {
-    Scope::new("/{pid}/blogs-ssr").service(ssr_list).service(ssr_get)
 }

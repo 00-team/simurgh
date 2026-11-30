@@ -1,18 +1,19 @@
 use actix_web::web::{Data, Json, Query};
-use actix_web::{Scope, get};
+use actix_web::{Scope, get, post};
+use nest::utils::random_string;
 use utoipa::OpenApi;
 
+use crate::config::Config;
 use crate::docs::UpdatePaths;
 use crate::models::project::Project;
 use crate::models::user::Admin;
-use crate::models::{ListInput, Response};
+use crate::models::{Jorp, ListInput};
 use crate::state::SimurghDb;
 
 #[derive(OpenApi)]
 #[openapi(
     tags((name = "admin::projects")),
-    paths(projects_list),
-    components(schemas()),
+    paths(r_list, r_add),
     servers((url = "/projects")),
     modifiers(&UpdatePaths)
 )]
@@ -25,9 +26,9 @@ pub struct ApiDoc;
 )]
 /// List
 #[get("/")]
-async fn projects_list(
+async fn r_list(
     _: Admin, q: Query<ListInput>, db: Data<SimurghDb>,
-) -> Response<Vec<Project>> {
+) -> Jorp<Vec<Project>> {
     let offset = q.page * 32;
     let result = sqlx::query_as! {
         Project,
@@ -40,6 +41,36 @@ async fn projects_list(
     Ok(Json(result))
 }
 
+#[derive(serde::Deserialize, utoipa::ToSchema)]
+struct AdminProjectAddBody {
+    owner: Option<i64>,
+}
+
+#[utoipa::path(
+    post,
+    request_body = AdminProjectAddBody,
+    responses((status = 200, body = Project))
+)]
+/// Add
+#[post("/")]
+async fn r_add(
+    _: Admin, body: Json<AdminProjectAddBody>, db: Data<SimurghDb>,
+) -> Jorp<Project> {
+    let api_key = random_string(Config::API_KEY_ABC, 40);
+
+    let now = nest::sys_now() as i64;
+    let project = sqlx::query_as! {
+        Project,
+        "insert into projects(owner, name, created_at, api_key)
+            values(?,'new project',?,?) returning *",
+        body.owner, now, api_key
+    }
+    .fetch_one(&db.sql)
+    .await?;
+
+    Ok(Json(project))
+}
+
 pub fn router() -> Scope {
-    Scope::new("/projects").service(projects_list)
+    Scope::new("/projects").service(r_list).service(r_add)
 }

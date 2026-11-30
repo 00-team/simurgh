@@ -1,32 +1,8 @@
-use crate::models::{
-    JsonStr,
-    blog::{Blog, BlogData},
-};
+use crate::models::{JsonStr, blog::Blog, content::content_usages};
 use sqlx::SqlitePool;
 
 pub async fn blog_add_record_usages(blog: &Blog, pool: &SqlitePool) {
-    let mut usages = Vec::with_capacity(blog.data.len());
-
-    for bd in blog.data.iter() {
-        match bd {
-            BlogData::Image { record_id, .. }
-            | BlogData::Audio { record_id, .. }
-            | BlogData::Video { record_id, .. } => {
-                if let Some(rid) = record_id {
-                    usages.push(rid);
-                }
-            }
-            BlogData::Break
-            | BlogData::Empty
-            | BlogData::Map { .. }
-            | BlogData::Text { .. }
-            | BlogData::List { .. }
-            | BlogData::Heading { .. }
-            | BlogData::CheckList { .. } => {}
-        }
-    }
-
-    let usages = JsonStr(usages);
+    let usages = JsonStr(content_usages(&blog.data));
 
     let _ = sqlx::query!(
         "INSERT OR IGNORE INTO record_blog_usage (record, blog)

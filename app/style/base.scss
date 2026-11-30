@@ -1,11 +1,11 @@
 @use 'theme';
 @use 'config' as g;
 
-@import './dash';
-@import './root';
-@import './misc';
-@import './button';
-@import './input';
+@use './dash';
+@use './root';
+@use './misc';
+@use './button';
+@use './input';
 
 * {
     margin: 0;

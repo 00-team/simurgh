@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod blog;
+pub mod content;
 pub mod project;
 pub mod record;
 pub mod user;

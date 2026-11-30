@@ -21,6 +21,16 @@ pub struct Project {
     pub subscription_until: i64,
 }
 
+#[derive(Clone)]
+pub struct ProjectMaster(pub Project);
+
+impl std::ops::Deref for ProjectMaster {
+    type Target = Project;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
 impl actix_web::FromRequest for Project {
     type Error = crate::models::AppErr;
     type Future = Pin<Box<dyn Future<Output = Result<Self, Self::Error>>>>;
@@ -46,16 +56,80 @@ impl actix_web::FromRequest for Project {
             .fetch_one(&db.sql)
             .await?;
 
-            if let Ok(ap) = AuthProject::try_from(&rq) {
-                if ap.id != project.id || project.api_key != Some(ap.token) {
-                    return nest::err!(NotFound);
+            let has_access = 'a: {
+                if let Ok(ap) = AuthProject::try_from(&rq)
+                    && ap.id == project.id
+                    && project.api_key == Some(ap.token)
+                {
+                    break 'a true;
                 }
-            } else if let Ok(user) = super::user::User::extract(&rq).await
-                && !user.admin
-                && project.owner != Some(user.id)
-            {
+
+                let Ok(user) = super::user::User::extract(&rq).await else {
+                    break 'a false;
+                };
+
+                if user.admin || project.owner == Some(user.id) {
+                    break 'a true;
+                }
+
+                sqlx::query! {
+                    "select * from project_members
+                    where project = ? and user = ?",
+                    project.id,
+                    user.id
+                }
+                .fetch_one(&db.sql)
+                .await?;
+
+                true
+            };
+
+            if !has_access {
                 return nest::err!(NotFound);
             }
+
+            let mut ext = rq.extensions_mut();
+            ext.insert(project.clone());
+
+            Ok(project)
+        })
+    }
+}
+
+impl actix_web::FromRequest for ProjectMaster {
+    type Error = crate::models::AppErr;
+    type Future = Pin<Box<dyn Future<Output = Result<Self, Self::Error>>>>;
+
+    fn from_request(rq: &HttpRequest, _: &mut Payload) -> Self::Future {
+        // let auth = AuthUser::try_from(rq);
+        let rq = rq.clone();
+        Box::pin(async move {
+            if let Some(project) = rq.extensions().get::<ProjectMaster>() {
+                return Ok(project.clone());
+            }
+
+            let Ok(user) = super::user::User::extract(&rq).await else {
+                return nest::err!(NotFound);
+            };
+
+            let db = rq.app_data::<Data<SimurghDb>>().unwrap();
+            let Ok(path) = actix_web::web::Path::<(i64,)>::extract(&rq).await
+            else {
+                return nest::err!(NotFound, "no project id in path");
+            };
+            let project = sqlx::query_as! {
+                Project,
+                "select * from projects where id = ?",
+                path.0
+            }
+            .fetch_one(&db.sql)
+            .await?;
+
+            if !user.admin && project.owner != Some(user.id) {
+                return nest::err!(NotFound);
+            }
+
+            let project = Self(project);
 
             let mut ext = rq.extensions_mut();
             ext.insert(project.clone());

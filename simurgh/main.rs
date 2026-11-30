@@ -52,6 +52,7 @@ fn config_app(app: &mut ServiceConfig) {
     app.service(
         scope("/api")
             .service(api::user::router())
+            .service(api::contents::router())
             .service(api::projects::router())
             .service(api::verification::verification)
             .service(

@@ -1,0 +1,289 @@
+use actix_web::http::header::ContentType;
+use actix_web::web::{Data, Json, Query};
+use actix_web::{HttpResponse, Scope, delete, get, patch, post, put};
+use chrono::TimeZone;
+use nest::utils::random_string;
+use serde::Deserialize;
+use utoipa::{OpenApi, ToSchema};
+
+use crate::config::Config;
+use crate::docs::UpdatePaths;
+use crate::models::blog::Blog;
+use crate::models::content::ContentBlock;
+use crate::models::content::render::content_render;
+use crate::models::project::Project;
+use crate::models::user::User;
+use crate::models::{Horp, Jorp, JsonStr, ListInput, ProjectItemId};
+use crate::state::SimurghDb;
+use crate::utils::CutOff;
+use crate::{dar, utils};
+
+use cercis::prelude::*;
+
+pub mod ssr;
+pub mod tags;
+
+#[derive(OpenApi)]
+#[openapi(
+    tags((name = "api::blogs")),
+    paths(
+        r_list, r_add, r_get, r_delete, r_update, r_set_data, r_sitemap,
+        tags::r_list, tags::r_add, tags::r_delete, ssr::r_list, ssr::r_get
+    ),
+    servers((url = "/projects/{pid}/blogs")),
+    modifiers(&UpdatePaths)
+)]
+pub struct ApiDoc;
+
+#[utoipa::path(
+    get,
+    params(("pid" = i64, Path, example = 1), ListInput),
+    responses((status = 200, body = Vec<Blog>))
+)]
+/// List
+#[get("/")]
+async fn r_list(
+    project: Project, q: Query<ListInput>, db: Data<SimurghDb>,
+) -> Jorp<Vec<Blog>> {
+    let offset = q.offset();
+    let result = sqlx::query_as! {
+        Blog,
+        "select * from blogs where
+            project = ? order by id desc limit 32 offset ?",
+        project.id, offset
+    }
+    .fetch_all(&db.sql)
+    .await?;
+
+    Ok(Json(result))
+}
+
+#[utoipa::path(
+    post,
+    params(("pid" = i64, Path, example = 1)),
+    responses((status = 200, body = Blog))
+)]
+/// Add
+#[post("/")]
+async fn r_add(
+    user: User, project: Project, db: Data<SimurghDb>,
+) -> Jorp<Blog> {
+    let mut tries = 0;
+    let blog = loop {
+        let now = nest::sys_now() as i64;
+        let slug = format!(
+            "{}-{}",
+            project.blog_count,
+            random_string(Config::SLUG_ABC, 16)
+        );
+        let blog = sqlx::query_as! {
+            Blog,
+            "insert into blogs(slug, project, author, created_at)
+                values(?,?,?,?) returning *",
+            slug, project.id, user.id, now
+        }
+        .fetch_one(&db.sql)
+        .await;
+
+        if let Ok(blog) = blog {
+            break blog;
+        }
+
+        tries += 1;
+        if tries > 30 {
+            return nest::err!(ServerError);
+        }
+    };
+
+    Ok(Json(blog))
+}
+
+#[utoipa::path(
+    get,
+    params(ProjectItemId),
+    responses((status = 200, body = Blog))
+)]
+/// Get
+#[get("/{id}/")]
+async fn r_get(blog: Blog) -> Jorp<Blog> {
+    Ok(Json(blog))
+}
+
+#[derive(Deserialize, ToSchema)]
+struct BlogUpdateBody {
+    slug: String,
+    publish_at: Option<i64>,
+    title: String,
+    detail: String,
+    read_time: i64,
+    category: Option<i64>,
+    thumbnail: Option<i64>,
+}
+
+#[utoipa::path(
+    patch,
+    params(ProjectItemId),
+    request_body = BlogUpdateBody,
+    responses((status = 200, body = Blog))
+)]
+/// Update
+#[patch("/{id}/")]
+async fn r_update(
+    mut blog: Blog, mut body: Json<BlogUpdateBody>, db: Data<SimurghDb>,
+) -> Jorp<Blog> {
+    // let mut blog = blog;
+
+    utils::verify_slug(&body.slug)?;
+
+    if let Some(rid) = body.thumbnail {
+        if body.thumbnail != blog.thumbnail {
+            let record = dar::record_get(&db.sql, rid).await?;
+            blog.thumbnail_url = Some(record.as_path().as_url());
+        }
+    } else {
+        blog.thumbnail_url = None;
+    }
+
+    body.title.cut_off(255);
+    body.detail.cut_off(2047);
+
+    let now = nest::sys_now() as i64;
+
+    let blog = sqlx::query_as! {
+        Blog,
+        "update blogs set
+            slug = ?, updated_at = ?, title = ?, detail = ?,
+            read_time = ?, category = ?, publish_at = ?,
+            thumbnail = ?, thumbnail_url = ?
+            where id = ? returning *
+        ",
+        body.slug, now, body.title, body.detail,
+        body.read_time, body.category, body.publish_at,
+        body.thumbnail, blog.thumbnail_url,
+        blog.id
+    }
+    .fetch_one(&db.sql)
+    .await?;
+
+    Ok(Json(blog))
+}
+
+#[utoipa::path(
+    put,
+    params(ProjectItemId),
+    request_body = Vec<ContentBlock>,
+    responses((status = 200, body = Blog))
+)]
+/// Update Data
+#[put("/{id}/data/")]
+async fn r_set_data(
+    blog: Blog, body: Json<Vec<ContentBlock>>, db: Data<SimurghDb>,
+) -> Jorp<Blog> {
+    let mut data = body.0;
+
+    for bd in data.iter_mut() {
+        if let ContentBlock::Heading { level, .. } = bd {
+            *level = (*level).clamp(1, 6);
+        }
+    }
+
+    let now = nest::sys_now() as i64;
+    let html = content_render(&data);
+    let data = JsonStr(data);
+
+    sqlx::query_as! {
+        Blog,
+        "update blogs set updated_at = ?, html = ?, data = ?
+            where id = ? returning *",
+        now, html, data, blog.id
+    }
+    .fetch_one(&db.sql)
+    .await?;
+
+    Ok(Json(blog))
+}
+
+#[utoipa::path(
+    delete,
+    params(ProjectItemId),
+    responses((status = 200))
+)]
+/// Delete
+#[delete("/{id}/")]
+async fn r_delete(blog: Blog, db: Data<SimurghDb>) -> Horp {
+    sqlx::query!("delete from blogs where id = ?", blog.id)
+        .execute(&db.sql)
+        .await?;
+
+    Ok(HttpResponse::Ok().finish())
+}
+
+#[derive(serde::Deserialize, utoipa::IntoParams)]
+struct SitemapQuery {
+    base_url: String,
+}
+
+#[utoipa::path(
+    get,
+    params(("pid" = i64, Path), SitemapQuery),
+    responses((status = 200, body = String, content_type = "text/xml"))
+)]
+#[get("/sitemap/")]
+async fn r_sitemap(
+    project: Project, q: Query<SitemapQuery>, db: Data<SimurghDb>,
+) -> HttpResponse {
+    let now = nest::sys_now() as i64;
+    let blogs = sqlx::query! {
+        "select slug, created_at, updated_at from blogs
+        where project = ? AND publish_at < ?",
+        project.id, now
+    }
+    .fetch_all(&db.sql)
+    .await
+    .unwrap_or_default();
+
+    // TODO: the max size of a sitemap is 50MG.
+    // in this function generate the sitemap and the split it into
+    // 50MG chunks and put it into files under /record/sitemap/{pid}/...
+    // and return the download url of the sitemap + hash
+
+    let blogs = blogs.iter().map(|r| {
+        let ts = if r.updated_at == 0 { r.created_at } else { r.updated_at };
+        let dt =
+            chrono::Local.timestamp_opt(ts, 0).latest().map(|v| v.to_rfc3339());
+        (r.slug.clone(), dt)
+    });
+
+    let result = rsx! {
+        urlset {
+            xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9",
+            for (slug, ts) in blogs {
+                url {
+                    loc {"{q.base_url}/{slug}/"}
+                    if let Some(ts) = ts { lastmod { "{ts}" } }
+                }
+            }
+        }
+    }
+    .render();
+
+    HttpResponse::Ok()
+        .content_type(ContentType::xml())
+        .body(r#"<?xml version="1.0" encoding="UTF-8"?>"#.to_string() + &result)
+}
+
+pub fn router() -> Scope {
+    Scope::new("/{pid}/blogs")
+        .service(r_add)
+        .service(r_list)
+        .service(r_sitemap)
+        .service(r_get)
+        .service(r_update)
+        .service(r_set_data)
+        .service(r_delete)
+        .service(tags::r_list)
+        .service(tags::r_add)
+        .service(tags::r_delete)
+        .service(ssr::r_list)
+        .service(ssr::r_get)
+}

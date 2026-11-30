@@ -1,11 +1,12 @@
 import { Timer } from 'comps'
 import { CodeIcon, Logo, PhoneIcon } from 'icons'
-import { Show } from 'solid-js'
+import { createEffect, Show } from 'solid-js'
 import { createStore } from 'solid-js/store'
-import { setSelf } from 'store'
+import { self, setSelf } from 'store'
 import './style/login.scss'
 
 import * as a from 'abi'
+import { useNavigate } from '@solidjs/router'
 
 export default () => {
     type State = {
@@ -22,6 +23,7 @@ export default () => {
         loading: false,
         expires: 0,
     })
+    const nav = useNavigate()
 
     async function verification() {
         if (state.phone.length != 11) return
@@ -62,6 +64,10 @@ export default () => {
             user: r.body.user,
         })
     }
+
+    createEffect(() => {
+        if (self.loged_in) nav('/projects/')
+    })
 
     return (
         <div class='login-fnd'>

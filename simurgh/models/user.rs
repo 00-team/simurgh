@@ -25,8 +25,15 @@ pub struct User {
     pub name: String,
     pub token: Option<String>,
     pub admin: bool,
-    pub client: bool,
+    // pub client: bool,
     pub banned: bool,
+}
+
+#[derive(Debug, sqlx::FromRow, Default, Clone)]
+#[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+pub struct UserProfile {
+    pub id: i64,
+    pub name: String,
 }
 
 pub struct Admin(pub User);

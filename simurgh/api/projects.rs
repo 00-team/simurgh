@@ -1,4 +1,4 @@
-use actix_web::web::{Data, Json, Query};
+use actix_web::web::{Data, Json, Path, Query};
 use actix_web::{HttpResponse, Scope, delete, get, patch, post};
 use media::{RecordPath, RecordPathKind};
 use nest::utils::random_string;
@@ -7,60 +7,25 @@ use utoipa::{OpenApi, ToSchema};
 
 use crate::config::Config;
 use crate::docs::UpdatePaths;
-use crate::models::project::Project;
+use crate::models::project::{Project, ProjectMaster};
 use crate::models::record::{Record, RecordKind};
-use crate::models::user::User;
-use crate::models::{AppErr, ListInput, Response};
+use crate::models::user::{User, UserProfile};
+use crate::models::{AppErr, Horp, Jorp, ListInput, ProjectItemId, Response};
 use crate::state::SimurghDb;
 use crate::utils::CutOff;
 
 #[derive(OpenApi)]
 #[openapi(
     tags((name = "api::projects")),
-    paths(r_add, r_list, r_get, r_update, r_delete),
-    components(schemas(Project, ProjectAddBody, ProjectUpdateBody)),
+    paths(
+        r_list, r_get, r_update, r_delete,
+        r_member_list, r_member_add, r_member_del
+    ),
+    // components(schemas(Project, ProjectAddBody, ProjectUpdateBody)),
     servers((url = "/projects")),
     modifiers(&UpdatePaths)
 )]
 pub struct ApiDoc;
-
-#[derive(Deserialize, ToSchema)]
-struct ProjectAddBody {
-    name: String,
-}
-
-#[utoipa::path(
-    post,
-    request_body = ProjectAddBody,
-    responses((status = 200, body = Project))
-)]
-/// Add
-#[post("/")]
-async fn r_add(
-    user: User, body: Json<ProjectAddBody>, db: Data<SimurghDb>,
-) -> Response<Project> {
-    if !cfg!(debug_assertions) && !user.client {
-        return nest::err!(Forbidden, "not a client");
-    }
-
-    let api_key = random_string(Config::API_KEY_ABC, 40);
-
-    let now = nest::sys_now() as i64;
-    sqlx::query! {
-        "insert into projects(owner, name, created_at, api_key) values(?,?,?,?)",
-        user.id, body.name, now, api_key
-    }
-    .execute(&db.sql)
-    .await?;
-
-    Ok(Json(Project {
-        owner: Some(user.id),
-        name: body.name.clone(),
-        created_at: now,
-        api_key: Some(api_key),
-        ..Default::default()
-    }))
-}
 
 #[utoipa::path(
     get,
@@ -71,11 +36,13 @@ async fn r_add(
 #[get("/")]
 async fn r_list(
     user: User, q: Query<ListInput>, db: Data<SimurghDb>,
-) -> Response<Vec<Project>> {
-    let offset = q.page * 32;
+) -> Jorp<Vec<Project>> {
+    let offset = q.offset();
     let result = sqlx::query_as! {
         Project,
-        "select * from projects where owner = ? order by id desc limit 32 offset ?",
+        "select p.* from projects p where p.owner = ?1
+            or exists (select 1 from project_members pm where pm.project = p.id and pm.user = ?1)
+            order by id desc limit 32 offset ?2",
         user.id, offset
     }
     .fetch_all(&db.sql)
@@ -213,17 +180,81 @@ async fn r_delete(
     Ok(HttpResponse::Ok().finish())
 }
 
+#[utoipa::path(
+    get,
+    params(("pid" = i64, Path)),
+    responses((status = 200))
+)]
+/// Members List
+#[get("/{pid}/members/")]
+async fn r_member_list(
+    project: ProjectMaster, db: Data<SimurghDb>,
+) -> Jorp<Vec<UserProfile>> {
+    let users = sqlx::query_as! {
+        UserProfile,
+        "select u.id, u.name from project_members pm
+            join users u on u.id = pm.user
+            where pm.project = ?",
+        project.id
+    }
+    .fetch_all(&db.sql)
+    .await?;
+
+    Ok(Json(users))
+}
+
+#[utoipa::path(
+    post,
+    params(ProjectItemId),
+    responses((status = 200))
+)]
+/// Members Add
+#[post("/{pid}/members/{id}/")]
+async fn r_member_add(
+    project: ProjectMaster, path: Path<ProjectItemId>, db: Data<SimurghDb>,
+) -> Horp {
+    sqlx::query! {
+        "insert into project_members(project, user) values(?,?)",
+        project.id, path.id
+    }
+    .execute(&db.sql)
+    .await?;
+
+    Ok(HttpResponse::Ok().finish())
+}
+
+#[utoipa::path(
+    delete,
+    params(("pid" = i64, Path), ("uid" = i64, Path)),
+    responses((status = 200))
+)]
+/// Members Del
+#[delete("/{pid}/members/{uid}/")]
+async fn r_member_del(
+    project: ProjectMaster, path: Path<(i64, i64)>, db: Data<SimurghDb>,
+) -> Horp {
+    sqlx::query! {
+        "delete from project_members where project = ? and user = ?",
+        project.id, path.1
+    }
+    .execute(&db.sql)
+    .await?;
+
+    Ok(HttpResponse::Ok().finish())
+}
+
 pub fn router() -> Scope {
     Scope::new("/projects")
-        .service(r_add)
         .service(r_list)
         .service(r_get)
         .service(r_update)
         .service(r_delete)
-        .service(super::blog::blogs::router())
-        .service(super::blog::categories::router())
-        .service(super::blog::sitemap::router())
-        .service(super::blog::ssr::router())
-        .service(super::blog::tags::router())
+        .service(r_member_list)
+        .service(r_member_add)
+        .service(r_member_del)
+        .service(super::blogs::router())
+        .service(super::blog_categories::router())
+        .service(super::blog_tags::router())
         .service(super::records::router())
+        .service(super::contents::router())
 }

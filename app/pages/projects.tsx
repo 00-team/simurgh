@@ -33,6 +33,7 @@ const Projects: Component<Props> = P => {
         setParams({ page })
         setState({ loading: true })
 
+        console.log(P.admin)
         let r
         if (P.admin) {
             r = await a.api_admin_projects_list({ page })

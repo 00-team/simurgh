@@ -36,14 +36,14 @@ const Dash: Component<RouteSectionProps> = P => {
 const Root = () => {
     return (
         <>
-            <Show when={self.loged_in} fallback={<Login />}>
-                <Router>
-                    <Route path='/' component={() => <Home />} />
+            <Router>
+                <Route path='/' component={() => <Home />} />
+                <Route path='/login' component={Login} />
+                <Show when={self.loged_in} fallback={<Login />}>
                     <Show when={self.user.admin}>
                         <Route path='/admin' component={Dash}>
                             <Route
                                 path='/projects'
-
                                 component={() => <Projects admin />}
                             />
                         </Route>
@@ -68,9 +68,10 @@ const Root = () => {
                             </Route>
                         </Route>
                     </Route>
-                    <Route path='*' component={NotFound} />
-                </Router>
-            </Show>
+                </Show>
+                <Route path='*' component={NotFound} />
+            </Router>
+
             <Alert />
         </>
     )

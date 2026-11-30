@@ -10,17 +10,24 @@ CREATE TABLE users (
     name text not null default '',
     token text,
     admin boolean not null default false,
-    client boolean not null default false,
     banned boolean not null default false
 );
 
 insert into users(phone, name, admin) values ('1', '007', true);
-insert into users(phone, name, client) values ('2', 'saied', true);
+insert into users(phone, name) values ('2', 'saied');
 insert into users(phone, name, admin) values ('3', 'sadra', true);
 
 alter table projects rename column user to owner;
 alter table projects add column storage_limit_mg integer not null default 1024;
 alter table projects add column subscription_until integer not null default 0;
+
+create table project_members (
+    project integer not null references projects(id) on delete cascade,
+    user integer not null references users(id) on delete cascade,
+    primary key(project, user)
+) without rowid;
+
+create index project_members_user_idx on project_members(user);
 
 
 CREATE TABLE records_new (
@@ -76,17 +83,79 @@ BEGIN
     WHERE id = OLD.record;
 END;
 
+
+update projects set
+    blog_count = (select count(*) from blogs where project = projects.id),
+    blog_tag_count = (select count(*) from blog_tags where project = projects.id),
+    blog_category_count = (select count(*) from blog_categories where project = projects.id),
+    record_count = (select count(*) from records where project = projects.id)
+;
+
+--- projects triggers
+
+CREATE TRIGGER projects_blog_count_ai
+AFTER INSERT ON blogs
+BEGIN UPDATE projects SET blog_count = blog_count + 1 WHERE id = NEW.project; END;
+
+CREATE TRIGGER projects_blog_count_ad
+AFTER DELETE ON blogs
+BEGIN UPDATE projects SET blog_count = blog_count - 1 WHERE id = OLD.project; END;
+
+
+CREATE TRIGGER projects_record_count_ai
+AFTER INSERT ON records
+BEGIN UPDATE projects SET
+    record_count = record_count + 1,
+    storage = storage + NEW.size
+WHERE id = NEW.project; END;
+
+CREATE TRIGGER projects_record_count_ad
+AFTER DELETE ON records
+BEGIN UPDATE projects SET 
+    record_count = record_count - 1,
+    storage = storage - OLD.size
+WHERE id = OLD.project; END;
+
+
+CREATE TRIGGER projects_blog_tag_count_ai
+AFTER INSERT ON blog_tags
+BEGIN UPDATE projects SET blog_tag_count = blog_tag_count + 1 WHERE id = NEW.project; END;
+
+CREATE TRIGGER projects_blog_tag_count_ad
+AFTER DELETE ON blog_tags
+BEGIN UPDATE projects SET blog_tag_count = blog_tag_count - 1 WHERE id = OLD.project; END;
+
+
+CREATE TRIGGER projects_blog_category_count_ai
+AFTER INSERT ON blog_categories 
+BEGIN UPDATE projects SET blog_category_count = blog_category_count + 1 WHERE id = NEW.project; END;
+
+CREATE TRIGGER projects_blog_category_count_ad
+AFTER DELETE ON blog_categories
+BEGIN UPDATE projects SET blog_category_count = blog_category_count - 1 WHERE id = OLD.project; END;
+
+--- end
+
 PRAGMA foreign_key_check;
 
 COMMIT;
+
+create table contents (
+    id integer primary key not null,
+    project integer not null references projects(id) on delete cascade,
+    item_id integer not null,
+    html text not null default '',
+    data text not null default '[]',
+    updated_at integer not null default 0,
+    created_at integer not null
+);
 
 
 create table blogs_new (
     id integer primary key not null,
     slug text not null,
-    status integer not null default 0,
-    category integer references blog_categories(id) on delete set null,
     project integer not null references projects(id) on delete cascade,
+    category integer references blog_categories(id) on delete set null,
     author integer references users(id) on delete set null,
     created_at integer not null,
     updated_at integer not null default 0,
@@ -103,11 +172,13 @@ create table blogs_new (
 
 delete from blogs where project is null;
 
+update blogs set publish_at = created_at where publish_at is null and status == 1;
+
 INSERT INTO blogs_new (
-    id, slug, status, category, project, author, created_at, updated_at,
+    id, slug, category, project, author, created_at, updated_at,
     publish_at, title, detail, html, data, read_time, thumbnail_url
 ) SELECT 
-    id, slug, status, category, project, author, created_at, updated_at,
+    id, slug, category, project, author, created_at, updated_at,
     publish_at, title, detail, html, data, read_time, thumbnail
 FROM blogs;
 

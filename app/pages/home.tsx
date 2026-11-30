@@ -21,9 +21,9 @@ const contact_telegram = '@i007c'
 
 const nav_links: NavLink[] = [
     { label: 'درباره سیمرغ', href: '#about' },
-    { label: 'تعرفه‌ها', href: '#pricing' },
+    // { label: 'تعرفه‌ها', href: '#pricing' },
     { label: 'مستندات', href: docs_url },
-    { label: 'تماس با ما', href: '#contact' },
+    { label: 'ارتباط با ما', href: '#contact' },
 ]
 
 const features: Feature[] = [
@@ -45,12 +45,12 @@ const features: Feature[] = [
     },
 ]
 
-const plan_features: string[] = [
-    'پروژه، دسته‌بندی، برچسب و مقاله',
-    'ویرایشگر کامل با تصویر، ویدئو، صوت و جدول',
-    'تولید پیش‌نویس با هوش مصنوعی',
-    'دسترسی به API',
-]
+// const plan_features: string[] = [
+//     'پروژه، دسته‌بندی، برچسب و مقاله',
+//     'ویرایشگر کامل با تصویر، ویدئو، صوت و جدول',
+//     'تولید پیش‌نویس با هوش مصنوعی',
+//     'دسترسی به API',
+// ]
 
 const toolbar_items: string[] = [
     'عنوان',
@@ -185,12 +185,18 @@ function render_hero(): JSX.Element {
                         اپ خود نمایش دهید.
                     </p>
                     <div class='smg-hero-actions'>
-                        <A
+<A
                             class='smg-button smg-button-primary'
-                            href='#pricing'
+                            href='#contact'
                         >
-                            مشاهده تعرفه‌ها
+                            ارتباط با ما
                         </A>
+                        {/* <A */}
+                        {/*     class='smg-button smg-button-primary' */}
+                        {/*     href='#pricing' */}
+                        {/* > */}
+                        {/*     مشاهده تعرفه‌ها */}
+                        {/* </A> */}
                         <A
                             class='smg-button smg-button-secondary'
                             href={docs_url}
@@ -236,36 +242,36 @@ function render_about(): JSX.Element {
     )
 }
 
-function render_pricing(): JSX.Element {
-    return (
-        <section id='pricing' class='smg-section'>
-            <div class='smg-container smg-pricing-inner'>
-                <div class='smg-section-head'>
-                    <h2 class='smg-section-title'>تعرفه‌ها</h2>
-                    <p class='smg-section-lead'>
-                        یک اشتراک ماهانه که همه بخش‌های سیمرغ را شامل می‌شود.
-                    </p>
-                </div>
-
-                <div class='smg-plan'>
-                    <p class='smg-plan-name'>اشتراک ماهانه</p>
-                    <p class='smg-plan-price'>
-                        <span class='smg-plan-amount'>۳٬۰۰۰٬۰۰۰</span>
-                        <span class='smg-plan-unit'>تومان / ماه</span>
-                    </p>
-
-                    <ul class='smg-plan-features'>
-                        <For each={plan_features}>
-                            {item => <li class='smg-plan-feature'>{item}</li>}
-                        </For>
-                    </ul>
-
-                    <LoginButton />
-                </div>
-            </div>
-        </section>
-    )
-}
+// function render_pricing(): JSX.Element {
+//     return (
+//         <section id='pricing' class='smg-section'>
+//             <div class='smg-container smg-pricing-inner'>
+//                 <div class='smg-section-head'>
+//                     <h2 class='smg-section-title'>تعرفه‌ها</h2>
+//                     <p class='smg-section-lead'>
+//                         یک اشتراک ماهانه که همه بخش‌های سیمرغ را شامل می‌شود.
+//                     </p>
+//                 </div>
+//
+//                 <div class='smg-plan'>
+//                     <p class='smg-plan-name'>اشتراک ماهانه</p>
+//                     <p class='smg-plan-price'>
+//                         <span class='smg-plan-amount'>۳٬۰۰۰٬۰۰۰</span>
+//                         <span class='smg-plan-unit'>تومان / ماه</span>
+//                     </p>
+//
+//                     <ul class='smg-plan-features'>
+//                         <For each={plan_features}>
+//                             {item => <li class='smg-plan-feature'>{item}</li>}
+//                         </For>
+//                     </ul>
+//
+//                     <LoginButton />
+//                 </div>
+//             </div>
+//         </section>
+//     )
+// }
 
 function LoginButton(): JSX.Element {
     return (
@@ -285,9 +291,10 @@ function render_contact(): JSX.Element {
         <section id='contact' class='smg-section'>
             <div class='smg-container smg-contact-inner'>
                 <div class='smg-section-head'>
-                    <h2 class='smg-section-title'>تماس با ما</h2>
+                    <h2 class='smg-section-title'>ارتباط با ما</h2>
                     <p class='smg-section-lead'>
-                        سؤال، پیشنهاد یا مشکل فنی دارید؟ به ما پیام بدهید.
+                        می خواید از سیمرغ استفاده کنید یا سوال دارید؟
+                        با ما در ارتباط باشید!
                     </p>
                 </div>
 
@@ -351,7 +358,7 @@ export default function home_page(): JSX.Element {
             <main>
                 {render_hero()}
                 {render_about()}
-                {render_pricing()}
+                {/* {render_pricing()} */}
                 {render_contact()}
             </main>
             {render_footer()}

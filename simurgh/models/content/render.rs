@@ -1,12 +1,12 @@
 use cercis::prelude::*;
 
-use crate::models::blog::{
-    BlogCheckListItem, BlogData, BlogListItem, BlogTextGroup,
+use crate::models::content::{
+    ContentBlock, ContentCheckListItem, ContentListItem, ContentTextGroup,
 };
 
-pub fn blog_render(data: &[BlogData]) -> String {
+pub fn content_render(data: &[ContentBlock]) -> String {
     let elements = data.iter().map(|b| match b {
-        BlogData::Text { dir, align, groups } => {
+        ContentBlock::Text { dir, align, groups } => {
             rsx! {
                 p {
                     style: "direction: {dir};text-align: {align}",
@@ -14,7 +14,7 @@ pub fn blog_render(data: &[BlogData]) -> String {
                 }
             }
         }
-        BlogData::Heading { dir, align, level, content } => {
+        ContentBlock::Heading { dir, align, level, content } => {
             let style = format!("direction: {dir};text-align: {align}");
             match level {
                 1 => rsx! { h1 { style: "{style}", "{content}" } },
@@ -26,7 +26,7 @@ pub fn blog_render(data: &[BlogData]) -> String {
                 _ => rsx! { h2 { style: "{style}", "{content}" } },
             }
         }
-        BlogData::Image { url, alt, align, .. } => {
+        ContentBlock::Image { url, alt, align, .. } => {
             rsx! {
                 div {
                     style: "text-align: {align}",
@@ -38,13 +38,12 @@ pub fn blog_render(data: &[BlogData]) -> String {
                         decode: "async",
                         draggable: false,
                     }
-
                 }
             }
         }
-        BlogData::Break => rsx! { hr {} },
-        BlogData::Empty => rsx!(),
-        BlogData::Map { latitude, longitude, align } => rsx! {
+        ContentBlock::Break => rsx! { hr {} },
+        ContentBlock::Empty => rsx!(),
+        ContentBlock::Map { latitude, longitude, align } => rsx! {
             div {
                 style: "text-align: {align}",
 
@@ -54,7 +53,13 @@ pub fn blog_render(data: &[BlogData]) -> String {
                 }
             }
         },
-        BlogData::Audio { url, align, .. } => rsx! {
+        ContentBlock::IFrame { src, align } => rsx! {
+            div {
+                style: "text-align: {align}",
+                iframe { frameborder: "0", src: r"{src}" }
+            }
+        },
+        ContentBlock::Audio { url, align, .. } => rsx! {
             div {
                 style: "text-align: {align}",
                 audio {
@@ -63,7 +68,7 @@ pub fn blog_render(data: &[BlogData]) -> String {
                 }
             }
         },
-        BlogData::Video { url, align, .. } => rsx! {
+        ContentBlock::Video { url, align, .. } => rsx! {
             div {
                 style: "text-align: {align}",
                 video {
@@ -72,10 +77,10 @@ pub fn blog_render(data: &[BlogData]) -> String {
                 }
             }
         },
-        BlogData::List { ordered, dir, align, items } => {
+        ContentBlock::List { ordered, dir, align, items } => {
             let style = format!("direction: {dir};text-align: {align}");
             rsx! {
-                BlogListOrder {
+                ListOrder {
                     ordered: ordered, style: style,
                     for item in items {
                         ListItem { ordered: ordered, item: item }
@@ -83,10 +88,10 @@ pub fn blog_render(data: &[BlogData]) -> String {
                 }
             }
         },
-        BlogData::CheckList { ordered, items, align, dir } => {
+        ContentBlock::CheckList { ordered, items, align, dir } => {
             let style = format!("direction: {dir};text-align: {align}");
             rsx! {
-                BlogListOrder {
+                ListOrder {
                     ordered: ordered, style: style,
                     for item in items {
                         CheckListItem { ordered: ordered, item: item }
@@ -100,7 +105,7 @@ pub fn blog_render(data: &[BlogData]) -> String {
 }
 
 #[component]
-fn Group<'a>(group: &'a BlogTextGroup) -> Element {
+fn Group<'a>(group: &'a ContentTextGroup) -> Element {
     let mut el = rsx! {
         span {
             style: "{group.style.css()}",
@@ -137,7 +142,7 @@ fn Group<'a>(group: &'a BlogTextGroup) -> Element {
 }
 
 #[component]
-fn BlogListOrder<'a>(
+fn ListOrder<'a>(
     ordered: &'a bool, style: Option<String>, children: Element<'a>,
 ) -> Element {
     if let Some(style) = style {
@@ -152,7 +157,7 @@ fn BlogListOrder<'a>(
 }
 
 #[component]
-fn ListItem<'a>(ordered: &'a bool, item: &'a BlogListItem) -> Element {
+fn ListItem<'a>(ordered: &'a bool, item: &'a ContentListItem) -> Element {
     let children = match &item.children {
         Some(c) if !c.is_empty() => Some(c),
         _ => None,
@@ -162,7 +167,7 @@ fn ListItem<'a>(ordered: &'a bool, item: &'a BlogListItem) -> Element {
         li {
             "{item.text}"
             if let Some(children) = children {
-                BlogListOrder {
+                ListOrder {
                     ordered: ordered,
                     for child in children {
                         ListItem { ordered: ordered, item: child }
@@ -175,7 +180,7 @@ fn ListItem<'a>(ordered: &'a bool, item: &'a BlogListItem) -> Element {
 
 #[component]
 fn CheckListItem<'a>(
-    ordered: &'a bool, item: &'a BlogCheckListItem,
+    ordered: &'a bool, item: &'a ContentCheckListItem,
 ) -> Element {
     let children = match &item.children {
         Some(c) if !c.is_empty() => Some(c),
@@ -187,7 +192,7 @@ fn CheckListItem<'a>(
             input { "type": "checkbox", checked: "{item.checked}" }
             "{item.text}"
             if let Some(children) = children {
-                BlogListOrder {
+                ListOrder {
                     ordered: ordered,
                     for item in children {
                         CheckListItem { ordered: ordered, item: item }
