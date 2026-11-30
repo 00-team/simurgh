@@ -7,6 +7,7 @@ import * as a from 'abi'
 
 type SelfModel = {
     user: a.User
+    is_admin: boolean
     loged_in: boolean
     fetch: boolean
 }
@@ -20,12 +21,14 @@ async function get_default(): Promise<SelfModel> {
             user: r.body,
             loged_in: true,
             fetch: false,
+            is_admin: r.body.admin,
         }
     } catch {}
 
     return {
         loged_in: false,
         fetch: true,
+        is_admin: false,
         user: a.USER_DEF,
     }
 }

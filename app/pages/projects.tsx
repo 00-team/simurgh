@@ -6,6 +6,7 @@ import { createStore } from 'solid-js/store'
 import './style/projects.scss'
 
 import * as a from 'abi'
+import { self } from 'store'
 
 type Props = { admin?: true }
 const Projects: Component<Props> = P => {
@@ -46,7 +47,8 @@ const Projects: Component<Props> = P => {
     }
 
     async function projects_new() {
-        let r = await a.api_projects_post({ name: 'پروژه جدید' })
+        /// TODO: make a popup to select an owner 
+        let r = await a.api_admin_projects_post({})
         if (r.err()) return
         projects_list(state.page)
     }
@@ -57,7 +59,13 @@ const Projects: Component<Props> = P => {
 
     return (
         <div class='projects-fnd'>
-            <Show when={!state.loading && state.projects.length == 0}>
+            <Show
+                when={
+                    !state.loading &&
+                    state.projects.length == 0 &&
+                    self.is_admin
+                }
+            >
                 <div class='message section_title not-found'>
                     پروژه ای یافت نشد
                     <button
@@ -69,7 +77,7 @@ const Projects: Component<Props> = P => {
                 </div>
             </Show>
             <div class='project-list'>
-                {state.projects.length >= 1 && (
+                {self.is_admin && state.projects.length >= 1 && (
                     <button
                         class='new-project title_small'
                         onClick={projects_new}

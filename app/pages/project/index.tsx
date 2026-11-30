@@ -8,13 +8,14 @@ import {
     RecycleIcon,
     TrashIcon,
 } from 'icons'
-import { fmt_bytes, fmt_datetime, record_url } from 'shared'
+import { fmt_bytes, fmt_datetime, local_now, record_url } from 'shared'
 import { Component, createEffect, Show } from 'solid-js'
 import { createStore, produce } from 'solid-js/store'
 import { setPopup } from 'store/popup'
 import './style/index.scss'
 
 import * as a from 'abi'
+import { Members } from './members'
 
 export default () => {
     type State = {
@@ -34,17 +35,17 @@ export default () => {
     })
 
     createEffect(() => {
-        let id = parseInt(params.pid)
-        if (isNaN(id)) nav('/projects/')
+        let pid = parseInt(params.pid)
+        if (isNaN(pid)) nav('/projects/')
 
-        a.api_projects_get({ id }).then(r => {
+        a.api_projects_get({ pid }).then(r => {
             if (r.err()) return nav('/projects/')
             setState({ project: r.body })
         })
     })
 
     async function project_update(data: a.ProjectUpdateBody) {
-        let r = await a.api_projects_patch({ id: state.project.id }, data)
+        let r = await a.api_projects_patch({ pid: state.project.id }, data)
         if (r.err()) return
 
         setState(
@@ -56,7 +57,7 @@ export default () => {
     }
 
     async function project_delete() {
-        let r = await a.api_projects_del({ id: state.project.id })
+        let r = await a.api_projects_del({ pid: state.project.id })
         if (r.err()) return
         nav('/projects/')
     }
@@ -91,13 +92,6 @@ export default () => {
                     >
                         <TrashIcon />
                         حذف پروژه
-                    </button>
-
-                    <button
-                        class='cta title_small'
-                        onclick={() => nav('members/')}
-                    >
-                        اعضا
                     </button>
                 </div>
                 <div class='row'>
@@ -221,6 +215,7 @@ export default () => {
                         </div>
                     </div>
                 </div>
+                <Members />
             </div>
 
             <div class='actions-cta'>
@@ -290,7 +285,11 @@ const Blogs: Component<BlogProps> = P => {
                 {state.blogs.slice(0, 3).map(b => (
                     <div
                         class='blog'
-                        classList={{ draft: b.status === 'draft' }}
+                        classList={{
+                            draft:
+                                b.publish_at == null ||
+                                b.publish_at > local_now(),
+                        }}
                         onClick={() => nav('blogs/' + b.id)}
                     >
                         <div class='thumbnail'>

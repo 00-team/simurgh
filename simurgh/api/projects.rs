@@ -183,7 +183,7 @@ async fn r_delete(
 #[utoipa::path(
     get,
     params(("pid" = i64, Path)),
-    responses((status = 200))
+    responses((status = 200, body = Vec<UserProfile>))
 )]
 /// Members List
 #[get("/{pid}/members/")]

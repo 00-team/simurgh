@@ -9,6 +9,8 @@ interface _Map<V> { [key: string]: V }
 
 export type AdminProjectAddBody = { owner?:(((number) | null)), };
 export const ADMIN_PROJECT_ADD_BODY_DEF: AdminProjectAddBody = {};
+export type AdminProjectUpdateBody = { owner?:(((number) | null)), };
+export const ADMIN_PROJECT_UPDATE_BODY_DEF: AdminProjectUpdateBody = {};
 export type NestError = "unknown"|"bad_request"|"invalid_ipv4"|"not_unique"|"bad_phone"|"bad_feedback_status"|"bad_kind_unknown"|"bad_slug"|"not_draft"|"request_pending"|"member_list_full"|"not_member"|"already_exists"|"spice_build"|"invalid_task_id"|"not_orphan"|"not_pending"|"invalid_parent"|"cannot_change_kind"|"not_invitable"|"associated_topics_full"|"saved_full"|"bad_attribute_value"|"invalid_attribute_def"|"change_while_reordering"|"bad_code"|"mismatch_category_kind"|"detail_too_long"|"empty_message"|"invalid_code"|"index_out_of_bounds"|"invalid_image"|"encode_webp_error"|"clone_in_progress"|"clone_from_self"|"insufficient_money"|"expired"|"limit_reached"|"invalid_audio"|"invalid_video"|"video_too_short"|"video_too_long"|"bad_video_size"|"bad_national_id"|"bad_postal_code"|"not_in_stock"|"incomplete_user_info"|"forbidden"|"bad_auth"|"password_mismatch"|"user_banned"|"permission_denied"|"not_found"|"conflict"|"too_many_requests"|"rate_limited"|"internal_server_error"|"server_error"|"invalid_state_unknown_kind"|"zstd_compress_failed"|"database_error"|"image_download_failed"|"bad_record_path"|"payment_processor_failed"|"topic_record_media_mismatch"|"video_conversion"|"service_unavailable";
 export const NEST_ERROR = ["unknown","bad_request","invalid_ipv4","not_unique","bad_phone","bad_feedback_status","bad_kind_unknown","bad_slug","not_draft","request_pending","member_list_full","not_member","already_exists","spice_build","invalid_task_id","not_orphan","not_pending","invalid_parent","cannot_change_kind","not_invitable","associated_topics_full","saved_full","bad_attribute_value","invalid_attribute_def","change_while_reordering","bad_code","mismatch_category_kind","detail_too_long","empty_message","invalid_code","index_out_of_bounds","invalid_image","encode_webp_error","clone_in_progress","clone_from_self","insufficient_money","expired","limit_reached","invalid_audio","invalid_video","video_too_short","video_too_long","bad_video_size","bad_national_id","bad_postal_code","not_in_stock","incomplete_user_info","forbidden","bad_auth","password_mismatch","user_banned","permission_denied","not_found","conflict","too_many_requests","rate_limited","internal_server_error","server_error","invalid_state_unknown_kind","zstd_compress_failed","database_error","image_download_failed","bad_record_path","payment_processor_failed","topic_record_media_mismatch","video_conversion","service_unavailable",] as const;
 export function is_nest_error(value: string): value is NestError {
@@ -89,6 +91,8 @@ export type RecordUpload = { record:(File), };
 export const RECORD_UPLOAD_DEF: RecordUpload = {record:(new File([], '')),};
 export type RecordUsage = ({ id:(number),kind:("blog"), })|({ kind:("free"),reason:(string), });
 export const RECORD_USAGE_DEF: RecordUsage = ({id:(0),kind:('blog'),});
+export type UserProfile = { id:(number),name:(string), };
+export const USER_PROFILE_DEF: UserProfile = {id:(0),name:(''),};
 export type UserUpdateBody = { name:(string), };
 export const USER_UPDATE_BODY_DEF: UserUpdateBody = {name:(''),};
 export type VerificationAction = "login"|"delete";
@@ -145,6 +149,37 @@ export async function api_admin_projects_post (body: AdminProjectAddBody, overri
     let [r, p] = await ud.httpx({
         url: `/api/admin/projects/`,
         method: 'POST',
+        params: {  },
+        headers: { 'Content-Type': 'application/json', ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: await r.json(),
+        ok(): this is ud.Ok<Project> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<Project>
+
+}
+/**
+Update
+
+*/
+export async function api_admin_projects_patch (params: {pid:(number),}, body: AdminProjectUpdateBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Project>> {
+    let { pid } = params;
+    let data = JSON.stringify(body);
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/admin/projects/${pid}/`,
+        method: 'PATCH',
         params: {  },
         headers: { 'Content-Type': 'application/json', ...ovh },
         data,
@@ -230,13 +265,13 @@ export async function api_projects_list (params: {page:(number),}, override: Par
 Get
 
 */
-export async function api_projects_get (params: {id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Project>> {
-    let { id } = params;
+export async function api_projects_get (params: {pid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Project>> {
+    let { pid } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${id}/`,
+        url: `/api/projects/${pid}/`,
         method: 'GET',
         params: {  },
         headers: {  ...ovh },
@@ -261,13 +296,13 @@ export async function api_projects_get (params: {id:(number),}, override: Partia
 Delete
 
 */
-export async function api_projects_del (params: {id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
-    let { id } = params;
+export async function api_projects_del (params: {pid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${id}/`,
+        url: `/api/projects/${pid}/`,
         method: 'DELETE',
         params: {  },
         headers: {  ...ovh },
@@ -292,13 +327,13 @@ export async function api_projects_del (params: {id:(number),}, override: Partia
 Update
 
 */
-export async function api_projects_patch (params: {id:(number),}, body: ProjectUpdateBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Project>> {
-    let { id } = params;
+export async function api_projects_patch (params: {pid:(number),}, body: ProjectUpdateBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Project>> {
+    let { pid } = params;
     let data = JSON.stringify(body);
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${id}/`,
+        url: `/api/projects/${pid}/`,
         method: 'PATCH',
         params: {  },
         headers: { 'Content-Type': 'application/json', ...ovh },
@@ -692,7 +727,7 @@ export async function api_projects_blogs_post (params: {pid:(number),}, override
 
 }
 /**
-
+Sitemap
 
 */
 export async function api_projects_blogs_sitemap_get (params: {pid:(number),base_url:(string),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<string>> {
@@ -757,13 +792,13 @@ export async function api_projects_blogs_ssr_get (params: {pid:(number),slug:(st
 Get
 
 */
-export async function api_projects_blogs_get (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
-    let { pid,id } = params;
+export async function api_projects_blogs_get (params: {pid:(number),bid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
+    let { pid,bid } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${id}/`,
+        url: `/api/projects/${pid}/blogs/${bid}/`,
         method: 'GET',
         params: {  },
         headers: {  ...ovh },
@@ -788,13 +823,13 @@ export async function api_projects_blogs_get (params: {pid:(number),id:(number),
 Delete
 
 */
-export async function api_projects_blogs_del (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
-    let { pid,id } = params;
+export async function api_projects_blogs_del (params: {pid:(number),bid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid,bid } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${id}/`,
+        url: `/api/projects/${pid}/blogs/${bid}/`,
         method: 'DELETE',
         params: {  },
         headers: {  ...ovh },
@@ -819,13 +854,13 @@ export async function api_projects_blogs_del (params: {pid:(number),id:(number),
 Update
 
 */
-export async function api_projects_blogs_patch (params: {pid:(number),id:(number),}, body: BlogUpdateBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
-    let { pid,id } = params;
+export async function api_projects_blogs_patch (params: {pid:(number),bid:(number),}, body: BlogUpdateBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
+    let { pid,bid } = params;
     let data = JSON.stringify(body);
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${id}/`,
+        url: `/api/projects/${pid}/blogs/${bid}/`,
         method: 'PATCH',
         params: {  },
         headers: { 'Content-Type': 'application/json', ...ovh },
@@ -850,13 +885,13 @@ export async function api_projects_blogs_patch (params: {pid:(number),id:(number
 Update Data
 
 */
-export async function api_projects_blogs_data_put (params: {pid:(number),id:(number),}, body: ((ContentBlock[])), override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
-    let { pid,id } = params;
+export async function api_projects_blogs_data_put (params: {pid:(number),bid:(number),}, body: ((ContentBlock[])), override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
+    let { pid,bid } = params;
     let data = JSON.stringify(body);
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${id}/data/`,
+        url: `/api/projects/${pid}/blogs/${bid}/data/`,
         method: 'PUT',
         params: {  },
         headers: { 'Content-Type': 'application/json', ...ovh },
@@ -881,13 +916,13 @@ export async function api_projects_blogs_data_put (params: {pid:(number),id:(num
 Tag List
 
 */
-export async function api_projects_blogs_tags_list (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((BlogTag[]))>> {
-    let { pid,id } = params;
+export async function api_projects_blogs_tags_list (params: {pid:(number),bid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((BlogTag[]))>> {
+    let { pid,bid } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${id}/tags/`,
+        url: `/api/projects/${pid}/blogs/${bid}/tags/`,
         method: 'GET',
         params: {  },
         headers: {  ...ovh },
@@ -912,13 +947,13 @@ export async function api_projects_blogs_tags_list (params: {pid:(number),id:(nu
 Tag Add
 
 */
-export async function api_projects_blogs_tags_post (params: {pid:(number),id:(number),}, body: BlogTagAddBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
-    let { pid,id } = params;
+export async function api_projects_blogs_tags_post (params: {pid:(number),bid:(number),}, body: BlogTagAddBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid,bid } = params;
     let data = JSON.stringify(body);
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${id}/tags/`,
+        url: `/api/projects/${pid}/blogs/${bid}/tags/`,
         method: 'POST',
         params: {  },
         headers: { 'Content-Type': 'application/json', ...ovh },
@@ -943,13 +978,13 @@ export async function api_projects_blogs_tags_post (params: {pid:(number),id:(nu
 Tag Remove
 
 */
-export async function api_projects_blogs_tags_del (params: {tag_id:(number),pid:(number),id:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
-    let { tag_id,pid,id,id } = params;
+export async function api_projects_blogs_tags_del (params: {pid:(number),bid:(number),tag_id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid,bid,tag_id } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${id}/tags/${tag_id}/`,
+        url: `/api/projects/${pid}/blogs/${bid}/tags/${tag_id}/`,
         method: 'DELETE',
         params: {  },
         headers: {  ...ovh },
@@ -1036,13 +1071,13 @@ export async function api_projects_contents_post (params: {pid:(number),}, body:
 Get
 
 */
-export async function api_projects_contents_get (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Content>> {
-    let { pid,id } = params;
+export async function api_projects_contents_get (params: {pid:(number),cid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Content>> {
+    let { pid,cid } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/contents/${id}/`,
+        url: `/api/projects/${pid}/contents/${cid}/`,
         method: 'GET',
         params: {  },
         headers: {  ...ovh },
@@ -1067,13 +1102,13 @@ export async function api_projects_contents_get (params: {pid:(number),id:(numbe
 Delete
 
 */
-export async function api_projects_contents_del (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
-    let { pid,id } = params;
+export async function api_projects_contents_del (params: {pid:(number),cid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid,cid } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/contents/${id}/`,
+        url: `/api/projects/${pid}/contents/${cid}/`,
         method: 'DELETE',
         params: {  },
         headers: {  ...ovh },
@@ -1098,13 +1133,13 @@ export async function api_projects_contents_del (params: {pid:(number),id:(numbe
 Set Data
 
 */
-export async function api_projects_contents_data_put (params: {pid:(number),id:(number),}, body: ContentSetDataBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Content>> {
-    let { pid,id } = params;
+export async function api_projects_contents_data_put (params: {pid:(number),cid:(number),}, body: ContentSetDataBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Content>> {
+    let { pid,cid } = params;
     let data = JSON.stringify(body);
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/contents/${id}/data/`,
+        url: `/api/projects/${pid}/contents/${cid}/data/`,
         method: 'PUT',
         params: {  },
         headers: { 'Content-Type': 'application/json', ...ovh },
@@ -1129,7 +1164,7 @@ export async function api_projects_contents_data_put (params: {pid:(number),id:(
 Members List
 
 */
-export async function api_projects_members_get (params: {pid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+export async function api_projects_members_list (params: {pid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((UserProfile[]))>> {
     let { pid } = params;
     let data = void 0;
     let ovh = override.headers || {};
@@ -1146,27 +1181,27 @@ export async function api_projects_members_get (params: {pid:(number),}, overrid
     return {
         r: r.clone(), p,
         status: r.status,
-        body: void 0 as void,
-        ok(): this is ud.Ok<void> {
+        body: await r.json(),
+        ok(): this is ud.Ok<((UserProfile[]))> {
             return this.status == 200
         },
         err(): this is ud.Err {
             return !this.ok()
         },
-    } as ud.Result<void>
+    } as ud.Result<((UserProfile[]))>
 
 }
 /**
 Members Add
 
 */
-export async function api_projects_members_post (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
-    let { pid,id } = params;
+export async function api_projects_members_post (params: {pid:(number),uid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid,uid } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/members/${id}/`,
+        url: `/api/projects/${pid}/members/${uid}/`,
         method: 'POST',
         params: {  },
         headers: {  ...ovh },

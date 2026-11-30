@@ -75,6 +75,7 @@ impl From<sqlx::Error> for AppErr {
             sqlx::Error::RowNotFound => unreachable!(),
             sqlx::Error::Database(e) => match e.code() {
                 Some(c) if c == "2067" => NestError::NotUnique,
+                Some(c) if c == "1555" => NestError::NotUnique,
                 Some(c) if c == "787" => NestError::NotFound,
                 _ => NestError::DatabaseError,
             },

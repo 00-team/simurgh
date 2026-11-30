@@ -32,16 +32,7 @@ export default () => {
     const [state, setState] = createStore<State>({
         blog: { ...a.BLOG_DEF },
         editing: false,
-        edit: {
-            slug: '',
-            status: 'draft',
-            title: '',
-            detail: '',
-            publish_at: null,
-            read_time: 0,
-            category: null,
-            thumbnail: null,
-        },
+        edit: { ...a.BLOG_UPDATE_BODY_DEF },
     })
     const nav = useNavigate()
     const params = useParams()
@@ -72,7 +63,6 @@ export default () => {
     const changed = createMemo(
         () =>
             state.blog.slug != state.edit.slug ||
-            state.blog.status != state.edit.status ||
             state.blog.title != state.edit.title ||
             state.blog.detail != state.edit.detail ||
             state.blog.read_time != state.edit.read_time ||
@@ -177,10 +167,10 @@ export default () => {
         )
     }
 
-    const STATUS_DPY: { [k in a.Blog['status']]: [string, string] } = {
-        draft: ['پیش نویس', 'var(--yellow)'],
-        published: ['منتشر شده', 'var(--green)'],
-    }
+    // const STATUS_DPY: { [k in a.Blog['status']]: [string, string] } = {
+    //     draft: ['پیش نویس', 'var(--yellow)'],
+    //     published: ['منتشر شده', 'var(--green)'],
+    // }
 
     return (
         <div class='blog-fnd'>

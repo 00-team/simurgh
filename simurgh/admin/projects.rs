@@ -1,5 +1,5 @@
 use actix_web::web::{Data, Json, Query};
-use actix_web::{Scope, get, post};
+use actix_web::{Scope, get, patch, post};
 use nest::utils::random_string;
 use utoipa::OpenApi;
 
@@ -13,7 +13,7 @@ use crate::state::SimurghDb;
 #[derive(OpenApi)]
 #[openapi(
     tags((name = "admin::projects")),
-    paths(r_list, r_add),
+    paths(r_list, r_add, r_update),
     servers((url = "/projects")),
     modifiers(&UpdatePaths)
 )]
@@ -71,6 +71,36 @@ async fn r_add(
     Ok(Json(project))
 }
 
+#[derive(serde::Deserialize, utoipa::ToSchema)]
+struct AdminProjectUpdateBody {
+    owner: Option<i64>,
+}
+
+#[utoipa::path(
+    patch,
+    params(("pid" = i64, Path)),
+    request_body = AdminProjectUpdateBody,
+    responses((status = 200, body = Project))
+)]
+/// Update
+#[patch("/{pid}/")]
+async fn r_update(
+    _: Admin, project: Project, body: Json<AdminProjectUpdateBody>,
+    db: Data<SimurghDb>,
+) -> Jorp<Project> {
+    let now = nest::sys_now() as i64;
+    let np = sqlx::query_as! {
+        Project,
+        "update projects set owner = ?, updated_at = ?
+            where id = ? returning *",
+        body.owner, now, project.id,
+    }
+    .fetch_one(&db.sql)
+    .await?;
+
+    Ok(Json(np))
+}
+
 pub fn router() -> Scope {
-    Scope::new("/projects").service(r_list).service(r_add)
+    Scope::new("/projects").service(r_list).service(r_add).service(r_update)
 }
