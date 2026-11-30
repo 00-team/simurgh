@@ -9,22 +9,26 @@ import {
     TrashIcon,
 } from 'icons'
 import { fmt_bytes, fmt_datetime, local_now, record_url } from 'shared'
-import { Component, createEffect, Show } from 'solid-js'
+import { Component, createEffect, on, Show } from 'solid-js'
 import { createStore, produce } from 'solid-js/store'
 import { setPopup } from 'store/popup'
 import './style/index.scss'
 
 import * as a from 'abi'
 import { Members } from './members'
+import { self } from 'store'
+import { ProjectAdminForm } from './admin-update'
 
 export default () => {
     type State = {
         edit_name: boolean
         project: a.Project
+        owner: a.User | null
     }
     const [state, setState] = createStore<State>({
         edit_name: false,
         project: { ...a.PROJECT_DEF },
+        owner: null,
     })
     const params = useParams()
     const nav = useNavigate()
@@ -43,6 +47,22 @@ export default () => {
             setState({ project: r.body })
         })
     })
+
+    createEffect(
+        on(
+            () => state.project.owner,
+            () => {
+                setState('owner', null)
+                if (!state.project.owner || !self.is_admin) return
+
+                a.api_admin_users_get({ id: state.project.owner }).then(r => {
+                    if (r.err()) return
+                    setState('owner', r.body)
+                })
+            },
+            {}
+        )
+    )
 
     async function project_update(data: a.ProjectUpdateBody) {
         let r = await a.api_projects_patch({ pid: state.project.id }, data)
@@ -140,7 +160,7 @@ export default () => {
                 </div>
 
                 <div class='row'>
-                    <span>شماره:</span>
+                    <span>شناسه پروژه:</span>
                     <span class='n'>{state.project.id}</span>
                 </div>
                 <div class='row'>
@@ -157,8 +177,40 @@ export default () => {
                 </div>
                 <div class='row'>
                     <span>فضا:</span>
-                    <span class='n'>{fmt_bytes(state.project.storage)}</span>
+                    <span class='n'>
+                        {fmt_bytes(state.project.storage)} /{' '}
+                        {fmt_bytes(
+                            state.project.storage_limit_mg * 1024 * 1024
+                        )}
+                    </span>
                 </div>
+
+                <div class='row'>
+                    <span>اشتراک تا:</span>
+                    <span class='n'>
+                        {fmt_datetime(state.project.subscription_until)}
+                    </span>
+                </div>
+
+                <Show when={self.is_admin}>
+                    <ProjectAdminForm
+                        subscription_until={state.project.subscription_until}
+                        storage_limit_mg={state.project.storage_limit_mg}
+                        owner={state.owner}
+                        onUpdate={async p => {
+                            let r = await a.api_admin_projects_patch(
+                                { pid: state.project.id },
+                                p
+                            )
+
+                            if (r.err()) return false
+
+                            setState('project', r.body)
+
+                            return true
+                        }}
+                    />
+                </Show>
 
                 <div class='row'>
                     <span>تاریخ شروع:</span>

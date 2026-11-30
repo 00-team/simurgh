@@ -58,6 +58,7 @@ fn config_app(app: &mut ServiceConfig) {
             .service(
                 scope("/admin")
                     .service(admin::projects::router())
+                    .service(admin::users::router())
                     .service(admin::records::router()),
             ),
     );

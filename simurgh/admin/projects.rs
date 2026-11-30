@@ -74,6 +74,8 @@ async fn r_add(
 #[derive(serde::Deserialize, utoipa::ToSchema)]
 struct AdminProjectUpdateBody {
     owner: Option<i64>,
+    storage_limit_mg: i64,
+    subscription_until: i64,
 }
 
 #[utoipa::path(
@@ -91,9 +93,11 @@ async fn r_update(
     let now = nest::sys_now() as i64;
     let np = sqlx::query_as! {
         Project,
-        "update projects set owner = ?, updated_at = ?
+        "update projects set owner = ?, updated_at = ?, storage_limit_mg = ?,
+            subscription_until = ?
             where id = ? returning *",
-        body.owner, now, project.id,
+        body.owner, now, body.storage_limit_mg, body.subscription_until,
+        project.id,
     }
     .fetch_one(&db.sql)
     .await?;

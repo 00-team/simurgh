@@ -11,7 +11,6 @@ import Login from 'pages/login'
 import Projects from 'pages/projects'
 const Project = lazy(() => import('pages/project'))
 const Records = lazy(() => import('pages/records'))
-const Members = lazy(() => import('pages/project/members'))
 const Categories = lazy(() => import('pages/categories'))
 const Tags = lazy(() => import('pages/tags'))
 const Blog = lazy(() => import('pages/blog'))
@@ -28,8 +27,8 @@ const Dash: Component<RouteSectionProps> = P => {
             <Sidebar />
             <div class='content-fnd'>
                 {P.children}
-                <Popup />
             </div>
+            <Popup />
         </div>
     )
 }
@@ -54,7 +53,6 @@ const Root = () => {
                         <Route path='/:pid' matchFilters={{ pid: /^\d+$/ }}>
                             <Route path='/' component={Project} />
                             <Route path='/records/' component={Records} />
-                            <Route path='/members/' component={Members} />
                             <Route
                                 path='/blogs-categories/'
                                 component={Categories}

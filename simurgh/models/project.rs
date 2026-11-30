@@ -1,7 +1,7 @@
 use actix_web::{HttpMessage, HttpRequest, dev::Payload, web::Data};
 use std::{future::Future, pin::Pin};
 
-use crate::{models::auth::AuthProject, state::SimurghDb};
+use crate::{AppErr, models::auth::AuthProject, state::SimurghDb};
 
 #[derive(Debug, sqlx::FromRow, Default, Clone)]
 #[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
@@ -19,6 +19,13 @@ pub struct Project {
     pub api_key: Option<String>,
     pub storage_limit_mg: i64,
     pub subscription_until: i64,
+}
+
+impl Project {
+    // TODO: do this
+    pub fn subscription_expired(&self) -> Result<(), AppErr> {
+        Ok(())
+    }
 }
 
 #[derive(Clone)]

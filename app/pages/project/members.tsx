@@ -38,10 +38,8 @@ export const Members = () => {
     )
 }
 
-type UserProfile = { id: number; name: string }
-
 type Props = {
-    list: () => Promise<UserProfile[]>
+    list: () => Promise<a.UserProfile[]>
     add: (user_id: number) => Promise<void>
     remove: (user_id: number) => Promise<void>
 }
@@ -81,7 +79,7 @@ function format_count(count: number): string {
     return count.toLocaleString('fa-IR')
 }
 
-const MembersDpy: Component<Props> = (props: Props) => {
+const MembersDpy: Component<Props> = props => {
     const [members, { refetch }] = createResource(() => props.list())
     const [input_value, set_input_value] = createSignal('')
     const [error_text, set_error_text] = createSignal('')
