@@ -23,14 +23,29 @@ import * as a from 'abi'
 
 const WORD_PRE_SECONDS = 2.69
 
+// type BlogStatus = 'draft' | 'published'
+
 export default () => {
     type State = {
         blog: a.Blog
+        // blog_status: BlogStatus
+        // edit_status: BlogStatus
         editing: boolean
         edit: a.BlogUpdateBody
     }
     const [state, setState] = createStore<State>({
         blog: { ...a.BLOG_DEF },
+        // get blog_status() {
+        //     let b: a.Blog = this.blog
+        //     if (b.publish_at == null || b.publish_at > local_now())
+        //         return 'draft'
+        //     return 'published'
+        // },
+        // get edit_status() {
+        //     let p = this.edit.publish_at
+        //     if (p == null || p > local_now()) return 'draft'
+        //     return 'published'
+        // },
         editing: false,
         edit: { ...a.BLOG_UPDATE_BODY_DEF },
     })
@@ -167,7 +182,7 @@ export default () => {
         )
     }
 
-    // const STATUS_DPY: { [k in a.Blog['status']]: [string, string] } = {
+    // const STATUS_DPY: { [k in BlogStatus]: [string, string] } = {
     //     draft: ['پیش نویس', 'var(--yellow)'],
     //     published: ['منتشر شده', 'var(--green)'],
     // }
@@ -308,72 +323,56 @@ export default () => {
                             />
                         </Show>
                     </div>
-                    <div class='row'>
-                        <span>وضعیت:</span>
-                        <Show
-                            when={state.editing}
-                            fallback={
-                                <div dir='auto'>
-                                    {STATUS_DPY[state.blog.status][0]}
-                                </div>
-                            }
-                        >
-                            <button
-                                class='styled title_smaller'
-                                style={{
-                                    '--color': STATUS_DPY[state.edit.status][1],
-                                }}
-                                onClick={() =>
-                                    setState(
-                                        produce(s => {
-                                            if (s.edit.status == 'draft') {
-                                                s.edit.status = 'published'
-                                            } else {
-                                                s.edit.status = 'draft'
-                                            }
-                                        })
-                                    )
-                                }
-                            >
-                                {STATUS_DPY[state.edit.status][0]}
-                            </button>
-                        </Show>
-                    </div>
+                    {/* <div class='row'> */}
+                    {/*     <span>وضعیت:</span> */}
+                    {/*     <Show */}
+                    {/*         when={state.editing} */}
+                    {/*         fallback={ */}
+                    {/*             <div dir='auto'> */}
+                    {/*                 {STATUS_DPY[state.blog_status][0]} */}
+                    {/*             </div> */}
+                    {/*         } */}
+                    {/*     > */}
+                    {/*         <button */}
+                    {/*             class='styled title_smaller' */}
+                    {/*             style={{ */}
+                    {/*                 '--color': STATUS_DPY[state.edit_status][1], */}
+                    {/*             }} */}
+                    {/*         > */}
+                    {/*             {STATUS_DPY[state.edit_status][0]} */}
+                    {/*         </button> */}
+                    {/*     </Show> */}
+                    {/* </div> */}
 
-                    <Show when={state.edit.status === 'draft'}>
-                        <div class='row'>
-                            <span>منتشر در تاریخ:</span>
-                            <input
-                                type='date'
-                                value={
-                                    state.edit.publish_at
-                                        ? fmt_date_input(
-                                              new Date(
-                                                  state.edit.publish_at * 1e3
-                                              )
-                                          )
-                                        : void 0
-                                }
-                                min={fmt_date_input(new Date())}
-                                onChange={e => {
-                                    let v = e.currentTarget.value
-                                    let t = new Date(v).getTime() / 1e3
-                                    setState(
-                                        produce(s => (s.edit.publish_at = t))
-                                    )
-                                }}
-                            />
-                            <button
-                                onClick={() => {
-                                    setState(
-                                        produce(s => (s.edit.publish_at = null))
-                                    )
-                                }}
-                            >
-                                X
-                            </button>
-                        </div>
-                    </Show>
+                    <div class='row'>
+                        <span>منتشر در تاریخ:</span>
+                        <input
+                            disabled={!state.editing}
+                            type='date'
+                            value={
+                                state.edit.publish_at
+                                    ? fmt_date_input(
+                                          new Date(state.edit.publish_at * 1e3)
+                                      )
+                                    : void 0
+                            }
+
+                            onChange={e => {
+                                let v = e.currentTarget.value
+                                let t = new Date(v).getTime() / 1e3
+                                setState(produce(s => (s.edit.publish_at = t)))
+                            }}
+                        />
+                        <button
+                            onClick={() => {
+                                setState(
+                                    produce(s => (s.edit.publish_at = null))
+                                )
+                            }}
+                        >
+                            X
+                        </button>
+                    </div>
 
                     <div class='row'>
                         <span>عنوان:</span>
@@ -513,7 +512,8 @@ export default () => {
                                         draggable={false}
                                         loading='lazy'
                                         decoding='async'
-                                        src={`/simurgh-record/bt-${state.blog.id}-${state.blog.thumbnail}`}
+                                        // src={`/simurgh-record/bt-${state.blog.id}-${state.blog.thumbnail}`}
+                                        src={state.blog.thumbnail_url!}
                                     />
                                     <button
                                         class='del-btn styled icon'

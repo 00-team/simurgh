@@ -159,7 +159,7 @@ const Record: Component<RecordProps> = P => {
     //     input_name.focus()
     // })
 
-    async function record_update(data: Partial<Pick<a.Record, 'usages'>>) {
+    async function record_update(data: a.RecordUpdateBody) {
         // httpx({
         //     url: `/api/projects/${P.pid}/records/${P.r.id}/`,
         //     method: 'PATCH',
@@ -172,17 +172,17 @@ const Record: Component<RecordProps> = P => {
 
         let r = await a.api_projects_records_patch(
             { pid: P.pid, rid: P.r.id },
-            { usages: data.usages || P.r.usages }
+            data
         )
         if (r.err()) return
         P.update(r.body)
     }
 
-    function remove_usage(idx: number) {
-        let usages = [...P.r.usages]
-        usages.splice(idx, 1)
-        record_update({ usages })
-    }
+    // function remove_usage(idx: number) {
+    //     let usages = [...P.r.usages]
+    //     usages.splice(idx, 1)
+    //     record_update({ usages })
+    // }
 
     // function update_name(name: string) {
     //     setEditName(false)
@@ -249,30 +249,30 @@ const Record: Component<RecordProps> = P => {
             </div>
             <div class='usages'>
                 <h3 class='title_small'>استفاده ها</h3>
-                <div class='usages-wrapper'>
-                    {P.r.usages.map((u, ui) => (
-                        <div
-                            class='usage title_smaller'
-                            onclick={() => {
-                                if (u.kind == 'blog') {
-                                    open(
-                                        `/projects/${P.r.project}/blogs/${u.id}/`,
-                                        '_blank'
-                                    )
-                                }
-                            }}
-                            oncontextmenu={e => {
-                                e.preventDefault()
-                                e.stopPropagation()
-                                remove_usage(ui)
-                            }}
-                        >
-                            {u.kind === 'free'
-                                ? 'آزاد: ' + u.reason
-                                : 'بلاگ: ' + u.id}
-                        </div>
-                    ))}
-                </div>
+                {/* <div class='usages-wrapper'> */}
+                {/*     {P.r.usages.map((u, ui) => ( */}
+                {/*         <div */}
+                {/*             class='usage title_smaller' */}
+                {/*             onclick={() => { */}
+                {/*                 if (u.kind == 'blog') { */}
+                {/*                     open( */}
+                {/*                         `/projects/${P.r.project}/blogs/${u.id}/`, */}
+                {/*                         '_blank' */}
+                {/*                     ) */}
+                {/*                 } */}
+                {/*             }} */}
+                {/*             oncontextmenu={e => { */}
+                {/*                 e.preventDefault() */}
+                {/*                 e.stopPropagation() */}
+                {/*                 remove_usage(ui) */}
+                {/*             }} */}
+                {/*         > */}
+                {/*             {u.kind === 'free' */}
+                {/*                 ? 'آزاد: ' + u.reason */}
+                {/*                 : 'بلاگ: ' + u.id} */}
+                {/*         </div> */}
+                {/*     ))} */}
+                {/* </div> */}
                 <AddUsage record={P.r} update={r => P.update(r)} />
             </div>
         </div>

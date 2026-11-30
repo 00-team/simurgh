@@ -8,7 +8,7 @@ import {
     ImageIcon,
 } from 'icons'
 
-import { fmt_datetime } from 'shared'
+import { fmt_datetime, local_now } from 'shared'
 import { Component, createEffect, createMemo, Show } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import './style/blogs.scss'
@@ -104,19 +104,26 @@ type BlogProps = {
 }
 const Blog: Component<BlogProps> = P => {
     const nav = useNavigate()
+    const draft = createMemo(
+        () => P.b.publish_at == null || P.b.publish_at > local_now()
+    )
     return (
         <div
             class='blog'
             onClick={() => nav(`/projects/${P.pid}/blogs/${P.b.id}/`)}
-            classList={{ draft: P.b.status === 'draft' }}
+            classList={{ draft: draft() }}
         >
             <div class='thumbnail'>
-                <Show when={P.b.thumbnail} fallback={<ImageIcon />}>
+                <Show
+                    when={P.b.thumbnail && P.b.thumbnail_url}
+                    fallback={<ImageIcon />}
+                >
                     <img
                         draggable={false}
                         loading='lazy'
                         decoding='async'
-                        src={`/simurgh-record/bt-${P.b.id}-${P.b.thumbnail}`}
+                        // src={`/simurgh-record/${P.b.id}-${P.b.thumbnail}`}
+                        src={P.b.thumbnail_url!}
                     />
                 </Show>
             </div>
