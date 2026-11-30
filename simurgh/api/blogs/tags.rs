@@ -2,16 +2,16 @@ use actix_web::web::{Data, Json, Path};
 use actix_web::{HttpResponse, delete, get, post};
 
 use crate::models::blog::{Blog, BlogTag};
-use crate::models::{Horp, Jorp, ProjectItemId};
+use crate::models::{Horp, Jorp};
 use crate::state::SimurghDb;
 
 #[utoipa::path(
     get,
-    params(ProjectItemId),
+    params(("pid" = i64, Path), ("bid" = i64, Path)),
     responses((status = 200, body = Vec<BlogTag>))
 )]
 /// Tag List
-#[get("/{id}/tags/")]
+#[get("/{bid}/tags/")]
 async fn r_list(blog: Blog, db: Data<SimurghDb>) -> Jorp<Vec<BlogTag>> {
     let result = sqlx::query_as! {
         BlogTag,
@@ -32,11 +32,11 @@ struct BlogTagAddBody {
 
 #[utoipa::path(
     post,
-    params(ProjectItemId),
+    params(("pid" = i64, Path), ("bid" = i64, Path)),
     responses((status = 200))
 )]
 /// Tag Add
-#[post("/{id}/tags/")]
+#[post("/{bid}/tags/")]
 async fn r_add(
     blog: Blog, body: Json<BlogTagAddBody>, db: Data<SimurghDb>,
 ) -> Horp {
@@ -52,11 +52,11 @@ async fn r_add(
 
 #[utoipa::path(
     delete,
-    params(ProjectItemId, ("tag_id" = i64, Path)),
+    params(("pid" = i64, Path), ("bid" = i64, Path), ("tag_id" = i64, Path)),
     responses((status = 200))
 )]
 /// Tag Remove
-#[delete("/{id}/tags/{tag_id}/")]
+#[delete("/{bid}/tags/{tag_id}/")]
 async fn r_delete(
     blog: Blog, path: Path<(i64, i64, i64)>, db: Data<SimurghDb>,
 ) -> Horp {

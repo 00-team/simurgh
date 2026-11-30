@@ -12,7 +12,7 @@ import { fmt_bytes, fmt_datetime, record_url } from 'shared'
 import { Component, createEffect, Show } from 'solid-js'
 import { createStore, produce } from 'solid-js/store'
 import { setPopup } from 'store/popup'
-import './style/project.scss'
+import './style/index.scss'
 
 import * as a from 'abi'
 
@@ -23,19 +23,7 @@ export default () => {
     }
     const [state, setState] = createStore<State>({
         edit_name: false,
-        project: {
-            id: 0,
-            owner: null,
-            blog_category_count: 0,
-            blog_tag_count: 0,
-            name: '',
-            storage: 0,
-            blog_count: 0,
-            record_count: 0,
-            created_at: 0,
-            updated_at: 0,
-            api_key: null,
-        },
+        project: { ...a.PROJECT_DEF },
     })
     const params = useParams()
     const nav = useNavigate()
@@ -103,6 +91,13 @@ export default () => {
                     >
                         <TrashIcon />
                         حذف پروژه
+                    </button>
+
+                    <button
+                        class='cta title_small'
+                        onclick={() => nav('members/')}
+                    >
+                        اعضا
                     </button>
                 </div>
                 <div class='row'>

@@ -10,7 +10,7 @@ use crate::docs::UpdatePaths;
 use crate::models::project::{Project, ProjectMaster};
 use crate::models::record::{Record, RecordKind};
 use crate::models::user::{User, UserProfile};
-use crate::models::{AppErr, Horp, Jorp, ListInput, ProjectItemId, Response};
+use crate::models::{AppErr, Horp, Jorp, ListInput, Response};
 use crate::state::SimurghDb;
 use crate::utils::CutOff;
 
@@ -53,11 +53,11 @@ async fn r_list(
 
 #[utoipa::path(
     get,
-    params(("id" = i64, Path, example = 1)),
+    params(("pid" = i64, Path, example = 1)),
     responses((status = 200, body = Project))
 )]
 /// Get
-#[get("/{id}/")]
+#[get("/{pid}/")]
 async fn r_get(project: Project) -> Response<Project> {
     Ok(Json(project))
 }
@@ -70,12 +70,12 @@ struct ProjectUpdateBody {
 
 #[utoipa::path(
     patch,
-    params(("id" = i64, Path, example = 1)),
+    params(("pid" = i64, Path, example = 1)),
     request_body = ProjectUpdateBody,
     responses((status = 200, body = Project))
 )]
 /// Update
-#[patch("/{id}/")]
+#[patch("/{pid}/")]
 async fn r_update(
     project: Project, body: Json<ProjectUpdateBody>, db: Data<SimurghDb>,
 ) -> Response<Project> {
@@ -105,11 +105,11 @@ async fn r_update(
 
 #[utoipa::path(
     delete,
-    params(("id" = i64, Path,)),
+    params(("pid" = i64, Path,)),
     responses((status = 200))
 )]
 /// Delete
-#[delete("/{id}/")]
+#[delete("/{pid}/")]
 async fn r_delete(
     project: Project, db: Data<SimurghDb>,
 ) -> Result<HttpResponse, AppErr> {
@@ -205,17 +205,21 @@ async fn r_member_list(
 
 #[utoipa::path(
     post,
-    params(ProjectItemId),
+    params(("pid" = i64, Path), ("uid" = i64, Path)),
     responses((status = 200))
 )]
 /// Members Add
-#[post("/{pid}/members/{id}/")]
+#[post("/{pid}/members/{uid}/")]
 async fn r_member_add(
-    project: ProjectMaster, path: Path<ProjectItemId>, db: Data<SimurghDb>,
+    project: ProjectMaster, path: Path<(i64, i64)>, db: Data<SimurghDb>,
 ) -> Horp {
+    if Some(path.1) == project.owner {
+        return nest::err!(BadRequest, "cannot make the owner a member");
+    }
+
     sqlx::query! {
         "insert into project_members(project, user) values(?,?)",
-        project.id, path.id
+        project.id, path.1
     }
     .execute(&db.sql)
     .await?;

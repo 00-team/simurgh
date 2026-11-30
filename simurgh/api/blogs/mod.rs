@@ -13,7 +13,7 @@ use crate::models::content::ContentBlock;
 use crate::models::content::render::content_render;
 use crate::models::project::Project;
 use crate::models::user::User;
-use crate::models::{Horp, Jorp, JsonStr, ListInput, ProjectItemId};
+use crate::models::{Horp, Jorp, JsonStr, ListInput};
 use crate::state::SimurghDb;
 use crate::utils::CutOff;
 use crate::{dar, utils};
@@ -100,11 +100,11 @@ async fn r_add(
 
 #[utoipa::path(
     get,
-    params(ProjectItemId),
+    params(("pid" = i64, Path), ("bid" = i64, Path)),
     responses((status = 200, body = Blog))
 )]
 /// Get
-#[get("/{id}/")]
+#[get("/{bid}/")]
 async fn r_get(blog: Blog) -> Jorp<Blog> {
     Ok(Json(blog))
 }
@@ -122,12 +122,12 @@ struct BlogUpdateBody {
 
 #[utoipa::path(
     patch,
-    params(ProjectItemId),
+    params(("pid" = i64, Path), ("bid" = i64, Path)),
     request_body = BlogUpdateBody,
     responses((status = 200, body = Blog))
 )]
 /// Update
-#[patch("/{id}/")]
+#[patch("/{bid}/")]
 async fn r_update(
     mut blog: Blog, mut body: Json<BlogUpdateBody>, db: Data<SimurghDb>,
 ) -> Jorp<Blog> {
@@ -170,12 +170,12 @@ async fn r_update(
 
 #[utoipa::path(
     put,
-    params(ProjectItemId),
+    params(("pid" = i64, Path), ("bid" = i64, Path)),
     request_body = Vec<ContentBlock>,
     responses((status = 200, body = Blog))
 )]
 /// Update Data
-#[put("/{id}/data/")]
+#[put("/{bid}/data/")]
 async fn r_set_data(
     blog: Blog, body: Json<Vec<ContentBlock>>, db: Data<SimurghDb>,
 ) -> Jorp<Blog> {
@@ -205,11 +205,11 @@ async fn r_set_data(
 
 #[utoipa::path(
     delete,
-    params(ProjectItemId),
+    params(("pid" = i64, Path), ("bid" = i64, Path)),
     responses((status = 200))
 )]
 /// Delete
-#[delete("/{id}/")]
+#[delete("/{bid}/")]
 async fn r_delete(blog: Blog, db: Data<SimurghDb>) -> Horp {
     sqlx::query!("delete from blogs where id = ?", blog.id)
         .execute(&db.sql)
@@ -228,6 +228,7 @@ struct SitemapQuery {
     params(("pid" = i64, Path), SitemapQuery),
     responses((status = 200, body = String, content_type = "text/xml"))
 )]
+/// Sitemap
 #[get("/sitemap/")]
 async fn r_sitemap(
     project: Project, q: Query<SitemapQuery>, db: Data<SimurghDb>,

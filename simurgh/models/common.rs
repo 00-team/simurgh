@@ -20,16 +20,6 @@ impl ListInput {
     }
 }
 
-#[derive(serde::Deserialize, utoipa::IntoParams)]
-#[into_params(parameter_in = Path)]
-#[allow(dead_code)]
-pub struct ProjectItemId {
-    #[param(example = 1)]
-    pub pid: i64,
-    #[param(example = 1)]
-    pub id: i64,
-}
-
 // #[derive(Debug, Deserialize, Default, Clone)]
 // pub struct JsonStr<T>(pub T);
 //

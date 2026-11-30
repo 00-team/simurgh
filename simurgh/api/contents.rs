@@ -6,7 +6,7 @@ use crate::docs::UpdatePaths;
 use crate::models::content::render::content_render;
 use crate::models::content::{Content, ContentBlock};
 use crate::models::project::Project;
-use crate::models::{Horp, Jorp, JsonStr, ListInput, ProjectItemId, Response};
+use crate::models::{Horp, Jorp, JsonStr, ListInput, Response};
 use crate::state::SimurghDb;
 
 #[derive(OpenApi)]
@@ -72,11 +72,11 @@ async fn r_add(
 
 #[utoipa::path(
     get,
-    params(ProjectItemId),
+    params(("pid" = i64, Path), ("cid" = i64, Path)),
     responses((status = 200, body = Content))
 )]
 /// Get
-#[get("/{id}/")]
+#[get("/{cid}/")]
 async fn r_get(content: Content) -> Response<Content> {
     Ok(Json(content))
 }
@@ -88,12 +88,12 @@ struct ContentSetDataBody {
 
 #[utoipa::path(
     put,
-    params(ProjectItemId),
+    params(("pid" = i64, Path), ("cid" = i64, Path)),
     request_body = ContentSetDataBody,
     responses((status = 200, body = Content))
 )]
 /// Set Data
-#[put("/{id}/data/")]
+#[put("/{cid}/data/")]
 async fn r_set_data(
     content: Content, body: Json<ContentSetDataBody>, db: Data<SimurghDb>,
 ) -> Jorp<Content> {
@@ -120,9 +120,13 @@ async fn r_set_data(
     Ok(Json(cnew))
 }
 
-#[utoipa::path(delete, params(ProjectItemId), responses((status = 200)))]
+#[utoipa::path(
+    delete,
+    params(("pid" = i64, Path), ("cid" = i64, Path)),
+    responses((status = 200))
+)]
 /// Delete
-#[delete("/{id}/")]
+#[delete("/{cid}/")]
 async fn r_delete(content: Content, db: Data<SimurghDb>) -> Horp {
     sqlx::query! {
         "delete from contents where id = ?",

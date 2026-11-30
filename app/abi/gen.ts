@@ -7,6 +7,8 @@ export const API_VERSION = '0.1.0';
 // @ts-ignore
 interface _Map<V> { [key: string]: V }
 
+export type AdminProjectAddBody = { owner?:(((number) | null)), };
+export const ADMIN_PROJECT_ADD_BODY_DEF: AdminProjectAddBody = {};
 export type NestError = "unknown"|"bad_request"|"invalid_ipv4"|"not_unique"|"bad_phone"|"bad_feedback_status"|"bad_kind_unknown"|"bad_slug"|"not_draft"|"request_pending"|"member_list_full"|"not_member"|"already_exists"|"spice_build"|"invalid_task_id"|"not_orphan"|"not_pending"|"invalid_parent"|"cannot_change_kind"|"not_invitable"|"associated_topics_full"|"saved_full"|"bad_attribute_value"|"invalid_attribute_def"|"change_while_reordering"|"bad_code"|"mismatch_category_kind"|"detail_too_long"|"empty_message"|"invalid_code"|"index_out_of_bounds"|"invalid_image"|"encode_webp_error"|"clone_in_progress"|"clone_from_self"|"insufficient_money"|"expired"|"limit_reached"|"invalid_audio"|"invalid_video"|"video_too_short"|"video_too_long"|"bad_video_size"|"bad_national_id"|"bad_postal_code"|"not_in_stock"|"incomplete_user_info"|"forbidden"|"bad_auth"|"password_mismatch"|"user_banned"|"permission_denied"|"not_found"|"conflict"|"too_many_requests"|"rate_limited"|"internal_server_error"|"server_error"|"invalid_state_unknown_kind"|"zstd_compress_failed"|"database_error"|"image_download_failed"|"bad_record_path"|"payment_processor_failed"|"topic_record_media_mismatch"|"video_conversion"|"service_unavailable";
 export const NEST_ERROR = ["unknown","bad_request","invalid_ipv4","not_unique","bad_phone","bad_feedback_status","bad_kind_unknown","bad_slug","not_draft","request_pending","member_list_full","not_member","already_exists","spice_build","invalid_task_id","not_orphan","not_pending","invalid_parent","cannot_change_kind","not_invitable","associated_topics_full","saved_full","bad_attribute_value","invalid_attribute_def","change_while_reordering","bad_code","mismatch_category_kind","detail_too_long","empty_message","invalid_code","index_out_of_bounds","invalid_image","encode_webp_error","clone_in_progress","clone_from_self","insufficient_money","expired","limit_reached","invalid_audio","invalid_video","video_too_short","video_too_long","bad_video_size","bad_national_id","bad_postal_code","not_in_stock","incomplete_user_info","forbidden","bad_auth","password_mismatch","user_banned","permission_denied","not_found","conflict","too_many_requests","rate_limited","internal_server_error","server_error","invalid_state_unknown_kind","zstd_compress_failed","database_error","image_download_failed","bad_record_path","payment_processor_failed","topic_record_media_mismatch","video_conversion","service_unavailable",] as const;
 export function is_nest_error(value: string): value is NestError {
@@ -16,39 +18,32 @@ export function is_nest_error(value: string): value is NestError {
 export const NEST_ERROR_DEF: NestError = 'unknown';
 export type AppErr = { code:NestError,debug?:(((string) | null)),status:(number), };
 export const APP_ERR_DEF: AppErr = {code:NEST_ERROR_DEF,status:(0),};
-export type BlogAlign = "left"|"center"|"right";
-export const BLOG_ALIGN = ["left","center","right",] as const;
-export function is_blog_align(value: string): value is BlogAlign {
-    return BLOG_ALIGN.includes(value as BlogAlign)
+export type ContentAlign = "left"|"center"|"right";
+export const CONTENT_ALIGN = ["left","center","right",] as const;
+export function is_content_align(value: string): value is ContentAlign {
+    return CONTENT_ALIGN.includes(value as ContentAlign)
 }
 ;
-export const BLOG_ALIGN_DEF: BlogAlign = 'left';
-export type BlogDirection = "ltr"|"rtl";
-export const BLOG_DIRECTION = ["ltr","rtl",] as const;
-export function is_blog_direction(value: string): value is BlogDirection {
-    return BLOG_DIRECTION.includes(value as BlogDirection)
+export const CONTENT_ALIGN_DEF: ContentAlign = 'left';
+export type ContentDirection = "ltr"|"rtl";
+export const CONTENT_DIRECTION = ["ltr","rtl",] as const;
+export function is_content_direction(value: string): value is ContentDirection {
+    return CONTENT_DIRECTION.includes(value as ContentDirection)
 }
 ;
-export const BLOG_DIRECTION_DEF: BlogDirection = 'ltr';
-export type BlogStyle = { bold:(boolean),code:(boolean),color?:(((string) | null)),font_family?:(((string) | null)),font_size:(number),italic:(boolean),mark:(boolean),underline:(boolean), };
-export const BLOG_STYLE_DEF: BlogStyle = {bold:(false),code:(false),font_size:(0),italic:(false),mark:(false),underline:(false),};
-export type BlogTextGroup = { content:(((string)[])),style:BlogStyle,url?:(((string) | null)), };
-export const BLOG_TEXT_GROUP_DEF: BlogTextGroup = {content:([]),style:BLOG_STYLE_DEF,};
-export type BlogListItem = { children?:((((BlogListItem[])) | null)),text:(string), };
-export const BLOG_LIST_ITEM_DEF: BlogListItem = {text:(''),};
-export type BlogCheckListItem = { checked:(boolean),children?:((((BlogCheckListItem[])) | null)),text:(string), };
-export const BLOG_CHECK_LIST_ITEM_DEF: BlogCheckListItem = {checked:(false),text:(''),};
-export type BlogData = ({ align:BlogAlign,content:(string),dir:BlogDirection,kind:("heading"),level:(number), })|({ align:BlogAlign,dir:BlogDirection,groups:((BlogTextGroup[])),kind:("text"), })|({ align:BlogAlign,alt:(string),kind:("image"),record_id?:(((number) | null)),url:(string), })|({ align:BlogAlign,kind:("audio"),record_id?:(((number) | null)),url:(string), })|({ align:BlogAlign,kind:("video"),record_id?:(((number) | null)),url:(string), })|({ align:BlogAlign,kind:("map"),latitude:(number),longitude:(number), })|({ align:BlogAlign,dir:BlogDirection,items:((BlogListItem[])),kind:("list"),ordered:(boolean), })|({ align:BlogAlign,dir:BlogDirection,items:((BlogCheckListItem[])),kind:("check_list"),ordered:(boolean), })|({ kind:("break"), })|({ kind:("empty"), });
-export const BLOG_DATA_DEF: BlogData = ({align:BLOG_ALIGN_DEF,content:(''),dir:BLOG_DIRECTION_DEF,kind:('heading'),level:(0),});
-export type BlogStatus = "draft"|"published";
-export const BLOG_STATUS = ["draft","published",] as const;
-export function is_blog_status(value: string): value is BlogStatus {
-    return BLOG_STATUS.includes(value as BlogStatus)
-}
-;
-export const BLOG_STATUS_DEF: BlogStatus = 'draft';
-export type Blog = { author?:(((number) | null)),category?:(((number) | null)),created_at:(number),data:((BlogData[])),detail:(string),html:(string),id:(number),project:(number),publish_at?:(((number) | null)),read_time:(number),slug:(string),status:BlogStatus,thumbnail?:(((number) | null)),thumbnail_url?:(((string) | null)),title:(string),updated_at:(number), };
-export const BLOG_DEF: Blog = {created_at:(0),data:([]),detail:(''),html:(''),id:(0),project:(0),read_time:(0),slug:(''),status:BLOG_STATUS_DEF,title:(''),updated_at:(0),};
+export const CONTENT_DIRECTION_DEF: ContentDirection = 'ltr';
+export type ContentStyle = { bold:(boolean),code:(boolean),color?:(((string) | null)),font_family?:(((string) | null)),font_size:(number),italic:(boolean),mark:(boolean),underline:(boolean), };
+export const CONTENT_STYLE_DEF: ContentStyle = {bold:(false),code:(false),font_size:(0),italic:(false),mark:(false),underline:(false),};
+export type ContentTextGroup = { content:(((string)[])),style:ContentStyle,url?:(((string) | null)), };
+export const CONTENT_TEXT_GROUP_DEF: ContentTextGroup = {content:([]),style:CONTENT_STYLE_DEF,};
+export type ContentListItem = { children?:((((ContentListItem[])) | null)),text:(string), };
+export const CONTENT_LIST_ITEM_DEF: ContentListItem = {text:(''),};
+export type ContentCheckListItem = { checked:(boolean),children?:((((ContentCheckListItem[])) | null)),text:(string), };
+export const CONTENT_CHECK_LIST_ITEM_DEF: ContentCheckListItem = {checked:(false),text:(''),};
+export type ContentBlock = ({ align:ContentAlign,content:(string),dir:ContentDirection,kind:("heading"),level:(number), })|({ align:ContentAlign,dir:ContentDirection,groups:((ContentTextGroup[])),kind:("text"), })|({ align:ContentAlign,alt:(string),kind:("image"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("audio"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("video"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("map"),latitude:(number),longitude:(number), })|({ align:ContentAlign,dir:ContentDirection,items:((ContentListItem[])),kind:("list"),ordered:(boolean), })|({ align:ContentAlign,dir:ContentDirection,items:((ContentCheckListItem[])),kind:("check_list"),ordered:(boolean), })|({ align:ContentAlign,kind:("i_frame"),src:(string), })|({ kind:("break"), })|({ kind:("empty"), });
+export const CONTENT_BLOCK_DEF: ContentBlock = ({align:CONTENT_ALIGN_DEF,content:(''),dir:CONTENT_DIRECTION_DEF,kind:('heading'),level:(0),});
+export type Blog = { author?:(((number) | null)),category?:(((number) | null)),created_at:(number),data:((ContentBlock[])),detail:(string),html:(string),id:(number),project:(number),publish_at?:(((number) | null)),read_time:(number),slug:(string),thumbnail?:(((number) | null)),thumbnail_url?:(((string) | null)),title:(string),updated_at:(number), };
+export const BLOG_DEF: Blog = {created_at:(0),data:([]),detail:(''),html:(''),id:(0),project:(0),read_time:(0),slug:(''),title:(''),updated_at:(0),};
 export type BlogCategory = { count:(number),detail:(string),id:(number),label:(string),project:(number),slug:(string), };
 export const BLOG_CATEGORY_DEF: BlogCategory = {count:(0),detail:(''),id:(0),label:(''),project:(0),slug:(''),};
 export type BlogCategoryUpdateBody = { detail:(string),label:(string),slug:(string), };
@@ -61,35 +56,39 @@ export type BlogTagAddBody = { tag:(number), };
 export const BLOG_TAG_ADD_BODY_DEF: BlogTagAddBody = {tag:(0),};
 export type BlogTagUpdateBody = { detail:(string),label:(string),slug:(string), };
 export const BLOG_TAG_UPDATE_BODY_DEF: BlogTagUpdateBody = {detail:(''),label:(''),slug:(''),};
-export type BlogUpdateBody = { category?:(((number) | null)),detail:(string),publish_at?:(((number) | null)),read_time:(number),slug:(string),status:BlogStatus,thumbnail?:(((number) | null)),title:(string), };
-export const BLOG_UPDATE_BODY_DEF: BlogUpdateBody = {detail:(''),read_time:(0),slug:(''),status:BLOG_STATUS_DEF,title:(''),};
+export type BlogUpdateBody = { category?:(((number) | null)),detail:(string),publish_at?:(((number) | null)),read_time:(number),slug:(string),thumbnail?:(((number) | null)),title:(string), };
+export const BLOG_UPDATE_BODY_DEF: BlogUpdateBody = {detail:(''),read_time:(0),slug:(''),title:(''),};
+export type Content = { created_at:(number),data:((ContentBlock[])),html:(string),id:(number),item_id:(number),project:(number),updated_at:(number), };
+export const CONTENT_DEF: Content = {created_at:(0),data:([]),html:(''),id:(0),item_id:(0),project:(0),updated_at:(0),};
+export type ContentAddBody = { item_id:(number), };
+export const CONTENT_ADD_BODY_DEF: ContentAddBody = {item_id:(0),};
+export type ContentSetDataBody = { data:((ContentBlock[])), };
+export const CONTENT_SET_DATA_BODY_DEF: ContentSetDataBody = {data:([]),};
 export type LoginBody = { code:(string),phone:(string), };
 export const LOGIN_BODY_DEF: LoginBody = {code:(''),phone:(''),};
-export type User = { admin:(boolean),banned:(boolean),client:(boolean),id:(number),name:(string),phone:(string),token?:(((string) | null)), };
-export const USER_DEF: User = {admin:(false),banned:(false),client:(false),id:(0),name:(''),phone:(''),};
+export type User = { admin:(boolean),banned:(boolean),id:(number),name:(string),phone:(string),token?:(((string) | null)), };
+export const USER_DEF: User = {admin:(false),banned:(false),id:(0),name:(''),phone:(''),};
 export type LoginInfo = { created:(boolean),user:User, };
 export const LOGIN_INFO_DEF: LoginInfo = {created:(false),user:USER_DEF,};
-export type Project = { api_key?:(((string) | null)),blog_category_count:(number),blog_count:(number),blog_tag_count:(number),created_at:(number),id:(number),name:(string),owner?:(((number) | null)),record_count:(number),storage:(number),updated_at:(number), };
-export const PROJECT_DEF: Project = {blog_category_count:(0),blog_count:(0),blog_tag_count:(0),created_at:(0),id:(0),name:(''),record_count:(0),storage:(0),updated_at:(0),};
-export type ProjectAddBody = { name:(string), };
-export const PROJECT_ADD_BODY_DEF: ProjectAddBody = {name:(''),};
+export type Project = { api_key?:(((string) | null)),blog_category_count:(number),blog_count:(number),blog_tag_count:(number),created_at:(number),id:(number),name:(string),owner?:(((number) | null)),record_count:(number),storage:(number),storage_limit_mg:(number),subscription_until:(number),updated_at:(number), };
+export const PROJECT_DEF: Project = {blog_category_count:(0),blog_count:(0),blog_tag_count:(0),created_at:(0),id:(0),name:(''),record_count:(0),storage:(0),storage_limit_mg:(0),subscription_until:(0),updated_at:(0),};
 export type ProjectUpdateBody = { api_key?:(((boolean) | null)),name:(string), };
 export const PROJECT_UPDATE_BODY_DEF: ProjectUpdateBody = {name:(''),};
-export type RecordKind = "photo"|"video";
-export const RECORD_KIND = ["photo","video",] as const;
+export type RecordKind = "photo"|"video"|"audio";
+export const RECORD_KIND = ["photo","video","audio",] as const;
 export function is_record_kind(value: string): value is RecordKind {
     return RECORD_KIND.includes(value as RecordKind)
 }
 ;
 export const RECORD_KIND_DEF: RecordKind = 'photo';
+export type Record = { created_at:(number),duration:(number),has_m3u8:(boolean),height:(number),id:(number),kind:RecordKind,project:(number),salt:(string),size:(number),tag:(string),usage_count:(number),width:(number), };
+export const RECORD_DEF: Record = {created_at:(0),duration:(0),has_m3u8:(false),height:(0),id:(0),kind:RECORD_KIND_DEF,project:(0),salt:(''),size:(0),tag:(''),usage_count:(0),width:(0),};
+export type RecordUpdateBody = { tag:(string), };
+export const RECORD_UPDATE_BODY_DEF: RecordUpdateBody = {tag:(''),};
+export type RecordUpload = { record:(File), };
+export const RECORD_UPLOAD_DEF: RecordUpload = {record:(new File([], '')),};
 export type RecordUsage = ({ id:(number),kind:("blog"), })|({ kind:("free"),reason:(string), });
 export const RECORD_USAGE_DEF: RecordUsage = ({id:(0),kind:('blog'),});
-export type Record = { created_at:(number),id:(number),kind:RecordKind,project:(number),salt:(string),size:(number),usages:((RecordUsage[])), };
-export const RECORD_DEF: Record = {created_at:(0),id:(0),kind:RECORD_KIND_DEF,project:(0),salt:(''),size:(0),usages:([]),};
-export type RecordUpdateBody = { usages:((RecordUsage[])), };
-export const RECORD_UPDATE_BODY_DEF: RecordUpdateBody = {usages:([]),};
-export type RecordUpload = { record:(File),usages:((RecordUsage[])), };
-export const RECORD_UPLOAD_DEF: RecordUpload = {record:(new File([], '')),usages:([]),};
 export type UserUpdateBody = { name:(string), };
 export const USER_UPDATE_BODY_DEF: UserUpdateBody = {name:(''),};
 export type VerificationAction = "login"|"delete";
@@ -135,6 +134,68 @@ export async function api_admin_projects_list (params: {page:(number),}, overrid
 
 }
 /**
+Add
+
+*/
+export async function api_admin_projects_post (body: AdminProjectAddBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Project>> {
+    
+    let data = JSON.stringify(body);
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/admin/projects/`,
+        method: 'POST',
+        params: {  },
+        headers: { 'Content-Type': 'application/json', ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: await r.json(),
+        ok(): this is ud.Ok<Project> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<Project>
+
+}
+/**
+Task Update Usage
+
+*/
+export async function api_admin_records_task_update_usage_post (override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/admin/records/task-update-usage/`,
+        method: 'POST',
+        params: {  },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: void 0 as void,
+        ok(): this is ud.Ok<void> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<void>
+
+}
+/**
 List
 
 */
@@ -163,37 +224,6 @@ export async function api_projects_list (params: {page:(number),}, override: Par
             return !this.ok()
         },
     } as ud.Result<((Project[]))>
-
-}
-/**
-Add
-
-*/
-export async function api_projects_post (body: ProjectAddBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Project>> {
-    
-    let data = JSON.stringify(body);
-    let ovh = override.headers || {};
-    delete override.headers;
-    let [r, p] = await ud.httpx({
-        url: `/api/projects/`,
-        method: 'POST',
-        params: {  },
-        headers: { 'Content-Type': 'application/json', ...ovh },
-        data,
-        ...override
-    })
-
-    return {
-        r: r.clone(), p,
-        status: r.status,
-        body: await r.json(),
-        ok(): this is ud.Ok<Project> {
-            return this.status == 200
-        },
-        err(): this is ud.Err {
-            return !this.ok()
-        },
-    } as ud.Result<Project>
 
 }
 /**
@@ -600,68 +630,6 @@ export async function api_projects_blog_tags_patch (params: {pid:(number),btid:(
 
 }
 /**
-
-
-*/
-export async function api_projects_blogs_sitemap_get (params: {pid:(number),base_url:(string),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<string>> {
-    let { pid,base_url } = params;
-    let data = void 0;
-    let ovh = override.headers || {};
-    delete override.headers;
-    let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs-sitemap/`,
-        method: 'GET',
-        params: { base_url },
-        headers: {  ...ovh },
-        data,
-        ...override
-    })
-
-    return {
-        r: r.clone(), p,
-        status: r.status,
-        body: await r.text(),
-        ok(): this is ud.Ok<string> {
-            return this.status == 200
-        },
-        err(): this is ud.Err {
-            return !this.ok()
-        },
-    } as ud.Result<string>
-
-}
-/**
-Get
-
-*/
-export async function api_projects_blogs_ssr_get (params: {pid:(number),slug:(string),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<BlogSSRR>> {
-    let { pid,slug } = params;
-    let data = void 0;
-    let ovh = override.headers || {};
-    delete override.headers;
-    let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs-ssr/${slug}/`,
-        method: 'GET',
-        params: {  },
-        headers: {  ...ovh },
-        data,
-        ...override
-    })
-
-    return {
-        r: r.clone(), p,
-        status: r.status,
-        body: await r.json(),
-        ok(): this is ud.Ok<BlogSSRR> {
-            return this.status == 200
-        },
-        err(): this is ud.Err {
-            return !this.ok()
-        },
-    } as ud.Result<BlogSSRR>
-
-}
-/**
 List
 
 */
@@ -724,16 +692,78 @@ export async function api_projects_blogs_post (params: {pid:(number),}, override
 
 }
 /**
-Get
+
 
 */
-export async function api_projects_blogs_get (params: {pid:(number),bid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
-    let { pid,bid } = params;
+export async function api_projects_blogs_sitemap_get (params: {pid:(number),base_url:(string),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<string>> {
+    let { pid,base_url } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${bid}/`,
+        url: `/api/projects/${pid}/blogs/sitemap/`,
+        method: 'GET',
+        params: { base_url },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: await r.text(),
+        ok(): this is ud.Ok<string> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<string>
+
+}
+/**
+Get
+
+*/
+export async function api_projects_blogs_ssr_get (params: {pid:(number),slug:(string),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<BlogSSRR>> {
+    let { pid,slug } = params;
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/blogs/ssr/${slug}/`,
+        method: 'GET',
+        params: {  },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: await r.json(),
+        ok(): this is ud.Ok<BlogSSRR> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<BlogSSRR>
+
+}
+/**
+Get
+
+*/
+export async function api_projects_blogs_get (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
+    let { pid,id } = params;
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/blogs/${id}/`,
         method: 'GET',
         params: {  },
         headers: {  ...ovh },
@@ -758,13 +788,13 @@ export async function api_projects_blogs_get (params: {pid:(number),bid:(number)
 Delete
 
 */
-export async function api_projects_blogs_del (params: {pid:(number),bid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
-    let { pid,bid } = params;
+export async function api_projects_blogs_del (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid,id } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${bid}/`,
+        url: `/api/projects/${pid}/blogs/${id}/`,
         method: 'DELETE',
         params: {  },
         headers: {  ...ovh },
@@ -789,13 +819,13 @@ export async function api_projects_blogs_del (params: {pid:(number),bid:(number)
 Update
 
 */
-export async function api_projects_blogs_patch (params: {pid:(number),bid:(number),}, body: BlogUpdateBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
-    let { pid,bid } = params;
+export async function api_projects_blogs_patch (params: {pid:(number),id:(number),}, body: BlogUpdateBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
+    let { pid,id } = params;
     let data = JSON.stringify(body);
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${bid}/`,
+        url: `/api/projects/${pid}/blogs/${id}/`,
         method: 'PATCH',
         params: {  },
         headers: { 'Content-Type': 'application/json', ...ovh },
@@ -820,13 +850,13 @@ export async function api_projects_blogs_patch (params: {pid:(number),bid:(numbe
 Update Data
 
 */
-export async function api_projects_blogs_data_put (params: {pid:(number),bid:(number),}, body: ((BlogData[])), override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
-    let { pid,bid } = params;
+export async function api_projects_blogs_data_put (params: {pid:(number),id:(number),}, body: ((ContentBlock[])), override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
+    let { pid,id } = params;
     let data = JSON.stringify(body);
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${bid}/data/`,
+        url: `/api/projects/${pid}/blogs/${id}/data/`,
         method: 'PUT',
         params: {  },
         headers: { 'Content-Type': 'application/json', ...ovh },
@@ -848,16 +878,16 @@ export async function api_projects_blogs_data_put (params: {pid:(number),bid:(nu
 
 }
 /**
-List
+Tag List
 
 */
-export async function api_projects_blogs_tags_list (params: {pid:(number),bid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((BlogTag[]))>> {
-    let { pid,bid } = params;
+export async function api_projects_blogs_tags_list (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((BlogTag[]))>> {
+    let { pid,id } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${bid}/tags/`,
+        url: `/api/projects/${pid}/blogs/${id}/tags/`,
         method: 'GET',
         params: {  },
         headers: {  ...ovh },
@@ -879,16 +909,16 @@ export async function api_projects_blogs_tags_list (params: {pid:(number),bid:(n
 
 }
 /**
-Add
+Tag Add
 
 */
-export async function api_projects_blogs_tags_post (params: {pid:(number),bid:(number),}, body: BlogTagAddBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
-    let { pid,bid } = params;
+export async function api_projects_blogs_tags_post (params: {pid:(number),id:(number),}, body: BlogTagAddBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid,id } = params;
     let data = JSON.stringify(body);
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${bid}/tags/`,
+        url: `/api/projects/${pid}/blogs/${id}/tags/`,
         method: 'POST',
         params: {  },
         headers: { 'Content-Type': 'application/json', ...ovh },
@@ -910,16 +940,264 @@ export async function api_projects_blogs_tags_post (params: {pid:(number),bid:(n
 
 }
 /**
-Delete
+Tag Remove
 
 */
-export async function api_projects_blogs_tags_del (params: {pid:(number),bid:(number),btid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
-    let { pid,bid,btid } = params;
+export async function api_projects_blogs_tags_del (params: {tag_id:(number),pid:(number),id:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { tag_id,pid,id,id } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
-        url: `/api/projects/${pid}/blogs/${bid}/tags/${btid}/`,
+        url: `/api/projects/${pid}/blogs/${id}/tags/${tag_id}/`,
+        method: 'DELETE',
+        params: {  },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: void 0 as void,
+        ok(): this is ud.Ok<void> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<void>
+
+}
+/**
+List
+
+*/
+export async function api_projects_contents_list (params: {pid:(number),page:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((Content[]))>> {
+    let { pid,page } = params;
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/contents/`,
+        method: 'GET',
+        params: { page },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: await r.json(),
+        ok(): this is ud.Ok<((Content[]))> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<((Content[]))>
+
+}
+/**
+Add
+
+*/
+export async function api_projects_contents_post (params: {pid:(number),}, body: ContentAddBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Content>> {
+    let { pid } = params;
+    let data = JSON.stringify(body);
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/contents/`,
+        method: 'POST',
+        params: {  },
+        headers: { 'Content-Type': 'application/json', ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: await r.json(),
+        ok(): this is ud.Ok<Content> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<Content>
+
+}
+/**
+Get
+
+*/
+export async function api_projects_contents_get (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Content>> {
+    let { pid,id } = params;
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/contents/${id}/`,
+        method: 'GET',
+        params: {  },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: await r.json(),
+        ok(): this is ud.Ok<Content> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<Content>
+
+}
+/**
+Delete
+
+*/
+export async function api_projects_contents_del (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid,id } = params;
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/contents/${id}/`,
+        method: 'DELETE',
+        params: {  },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: void 0 as void,
+        ok(): this is ud.Ok<void> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<void>
+
+}
+/**
+Set Data
+
+*/
+export async function api_projects_contents_data_put (params: {pid:(number),id:(number),}, body: ContentSetDataBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Content>> {
+    let { pid,id } = params;
+    let data = JSON.stringify(body);
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/contents/${id}/data/`,
+        method: 'PUT',
+        params: {  },
+        headers: { 'Content-Type': 'application/json', ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: await r.json(),
+        ok(): this is ud.Ok<Content> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<Content>
+
+}
+/**
+Members List
+
+*/
+export async function api_projects_members_get (params: {pid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid } = params;
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/members/`,
+        method: 'GET',
+        params: {  },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: void 0 as void,
+        ok(): this is ud.Ok<void> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<void>
+
+}
+/**
+Members Add
+
+*/
+export async function api_projects_members_post (params: {pid:(number),id:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid,id } = params;
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/members/${id}/`,
+        method: 'POST',
+        params: {  },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: void 0 as void,
+        ok(): this is ud.Ok<void> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<void>
+
+}
+/**
+Members Del
+
+*/
+export async function api_projects_members_del (params: {pid:(number),uid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    let { pid,uid } = params;
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/members/${uid}/`,
         method: 'DELETE',
         params: {  },
         headers: {  ...ovh },
@@ -979,14 +1257,6 @@ export async function api_projects_records_photo_post (params: {pid:(number),}, 
     let { pid } = params;
     let data = new FormData();
     data.set('record', body.record);
-data.set(
-    'usages',
-    new Blob(
-        [JSON.stringify(body.usages)],
-        { type: 'application/json' }
-    )
-);
-
 
     let ovh = override.headers || {};
     delete override.headers;
