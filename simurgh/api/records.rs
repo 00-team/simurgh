@@ -10,7 +10,7 @@ use utoipa::{OpenApi, ToSchema};
 use crate::docs::UpdatePaths;
 use crate::models::project::Project;
 use crate::models::record::{Record, RecordKind, RecordUsage};
-use crate::models::{Horp, Jorp, ListInput, Response};
+use crate::models::{Horp, Jorp, Response};
 use crate::state::SimurghDb;
 
 #[derive(OpenApi)]
@@ -25,21 +25,32 @@ use crate::state::SimurghDb;
 )]
 pub struct ApiDoc;
 
+#[derive(serde::Deserialize, utoipa::IntoParams)]
+pub struct RecordListInput {
+    #[param(example = 0)]
+    pub page: u32,
+    pub kind: Option<RecordKind>,
+    pub tag: Option<String>,
+}
+
 #[utoipa::path(
     get,
-    params(("pid" = i64, Path, example = 1), ListInput),
+    params(("pid" = i64, Path), RecordListInput),
     responses((status = 200, body = Vec<Record>))
 )]
 /// List
 #[get("/")]
 async fn r_list(
-    project: Project, q: Query<ListInput>, db: Data<SimurghDb>,
-) -> Response<Vec<Record>> {
+    project: Project, q: Query<RecordListInput>, db: Data<SimurghDb>,
+) -> Jorp<Vec<Record>> {
     let offset = q.page * 32;
     let result = sqlx::query_as! {
         Record,
-        "select * from records where project = ? order by id desc limit 32 offset ?",
-        project.id, offset
+        "select * from records where project = ?1
+            and (?3 is null OR kind = ?3)
+            and (?4 is null OR tag like ?4)
+        order by id desc limit 32 offset ?2",
+        project.id, offset, q.kind, q.tag
     }
     .fetch_all(&db.sql)
     .await?;

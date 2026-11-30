@@ -15,11 +15,12 @@ import { createEffect, createMemo, on, Show } from 'solid-js'
 import { createStore, produce } from 'solid-js/store'
 
 import { addAlert } from 'comps'
-import { fmt_date_input, fmt_datetime, fmt_hms } from 'shared'
+import { fmt_date_input, fmt_datetime, fmt_hms, record_url } from 'shared'
 import { setPopup } from 'store/popup'
 import './style/blog.scss'
 
 import * as a from 'abi'
+import { RecordPicker } from 'comps/record-picker'
 
 const WORD_PRE_SECONDS = 2.69
 
@@ -32,9 +33,12 @@ export default () => {
         // edit_status: BlogStatus
         editing: boolean
         edit: a.BlogUpdateBody
+        edit_thumbnail_url?: string
+        select_thumbnail: boolean
     }
     const [state, setState] = createStore<State>({
         blog: { ...a.BLOG_DEF },
+        select_thumbnail: true,
         // get blog_status() {
         //     let b: a.Blog = this.blog
         //     if (b.publish_at == null || b.publish_at > local_now())
@@ -127,40 +131,6 @@ export default () => {
         )
     }
 
-    function blog_thumbnail_update() {
-        if (!state.blog.id) return
-
-        let el = document.createElement('input')
-        el.setAttribute('type', 'file')
-        el.setAttribute('accept', 'image/*')
-        el.onchange = () => {
-            if (!el.files || !el.files[0]) return
-            if (el.files[0].size > 8388608) {
-                addAlert({
-                    type: 'error',
-                    subject: 'فایل بد',
-                    content: 'حجم فایل مورد نظر شما بزرگتر از 8 مگابایت است',
-                    timeout: 5,
-                })
-                return
-            }
-
-            let data = new FormData()
-            data.set('photo', el.files[0])
-
-            httpx({
-                url: `/api/projects/${pid}/blogs/${state.blog.id}/thumbnail/`,
-                method: 'PUT',
-                data,
-                onLoad(x) {
-                    if (x.status != 200) return
-                    setState({ blog: x.response })
-                },
-            })
-        }
-        el.click()
-    }
-
     function calculate_read_time() {
         let total_words = 0
         for (let block of state.blog.data) {
@@ -189,6 +159,22 @@ export default () => {
 
     return (
         <div class='blog-fnd'>
+            <RecordPicker
+                open={state.select_thumbnail}
+                kind='photo'
+                onSelect={r => {
+                    setState(
+                        produce(s => {
+                            s.select_thumbnail = false
+                            if (r) {
+                                s.edit.thumbnail = r.id
+                                s.edit_thumbnail_url = record_url(r)
+                            }
+                        })
+                    )
+                }}
+            />
+
             <div class='actions'>
                 <div class='ctas'>
                     <button
@@ -498,23 +484,34 @@ export default () => {
                         </span>
                     </div>
                     <div class='row'>
-                        <Show when={!state.editing}>
-                            <span>بنر:</span>
-                            <div
-                                class='thumbnail'
-                                onClick={blog_thumbnail_update}
+                        <span>بنر:</span>
+                        <div
+                            class='thumbnail'
+                            onClick={() => {
+                                if (state.editing) {
+                                    setState({ select_thumbnail: true })
+                                }
+                            }}
+                        >
+                            <Show
+                                when={
+                                    (state.blog.thumbnail ||
+                                        state.edit_thumbnail_url) &&
+                                    state.edit.thumbnail != null
+                                }
+                                fallback={<ImageIcon />}
                             >
-                                <Show
-                                    when={state.blog.thumbnail}
-                                    fallback={<ImageIcon />}
-                                >
-                                    <img
-                                        draggable={false}
-                                        loading='lazy'
-                                        decoding='async'
-                                        // src={`/simurgh-record/bt-${state.blog.id}-${state.blog.thumbnail}`}
-                                        src={state.blog.thumbnail_url!}
-                                    />
+                                <img
+                                    draggable={false}
+                                    loading='lazy'
+                                    decoding='async'
+                                    // src={`/simurgh-record/bt-${state.blog.id}-${state.blog.thumbnail}`}
+                                    src={
+                                        state.edit_thumbnail_url ||
+                                        state.blog.thumbnail_url!
+                                    }
+                                />
+                                <Show when={state.editing}>
                                     <button
                                         class='del-btn styled icon'
                                         onClick={e => {
@@ -526,8 +523,8 @@ export default () => {
                                         <XIcon />
                                     </button>
                                 </Show>
-                            </div>
-                        </Show>
+                            </Show>
+                        </div>
                     </div>
                 </div>
 

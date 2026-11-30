@@ -16,6 +16,7 @@
         border-radius: var(--radius);
         width: 80%;
         height: 80%;
+        overflow: hidden;
 
         .cmp-fanel-btn-close {
             position: absolute;
@@ -26,6 +27,13 @@
             &:hover {
                 color: var(--cl);
             }
+        }
+    }
+
+    &.shell {
+        .fanel {
+            padding: 0;
+            border: none;
         }
     }
 }

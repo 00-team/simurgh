@@ -12,6 +12,7 @@ use crate::models::blog::Blog;
 use crate::models::content::ContentBlock;
 use crate::models::content::render::content_render;
 use crate::models::project::Project;
+use crate::models::record::RecordKind;
 use crate::models::user::User;
 use crate::models::{Horp, Jorp, JsonStr, ListInput};
 use crate::state::SimurghDb;
@@ -138,6 +139,12 @@ async fn r_update(
     if let Some(rid) = body.thumbnail {
         if body.thumbnail != blog.thumbnail {
             let record = dar::record_get(&db.sql, rid).await?;
+            if record.kind != RecordKind::Photo {
+                return nest::err!(
+                    BadRequest,
+                    "cannot set a non photo as thumbnail"
+                );
+            }
             blog.thumbnail_url = Some(record.as_path().as_url());
         }
     } else {

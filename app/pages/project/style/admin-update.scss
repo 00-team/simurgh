@@ -12,7 +12,7 @@
     box-sizing: border-box;
     width: 100%;
     display: flex;
-    flex-wrap: wrap;
+    // flex-wrap: wrap;
     align-items: flex-end;
     gap: 8px 12px;
     padding: 8px 12px;
@@ -28,9 +28,22 @@
         box-sizing: border-box;
     }
 
+    &-row {
+        display: flex;
+        gap: 0.25rem;
+    }
+
+    .p30d {
+        background: var(--project-form-accent);
+        color: var(--project-form-accent-text);
+        text-align: left;
+        direction: ltr;
+    }
+
     &-field {
-        flex: 1 1 160px;
-        min-width: 0;
+        width: 100%;
+        // flex: 1 1 160px;
+        // min-width: 0;
         display: flex;
         flex-direction: column;
         gap: 3px;
@@ -84,12 +97,14 @@
     }
 
     &-button {
+        align-items: center;
         height: 30px;
         padding: 0 14px;
         border: 1px solid transparent;
         border-radius: var(--project-form-radius);
         cursor: pointer;
         transition: opacity 0.15s;
+        font-family: yekanBold;
 
         &:disabled {
             opacity: 0.5;

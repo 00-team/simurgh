@@ -1288,15 +1288,15 @@ export async function api_projects_members_del (params: {pid:(number),uid:(numbe
 List
 
 */
-export async function api_projects_records_list (params: {pid:(number),page:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((Record[]))>> {
-    let { pid,page } = params;
+export async function api_projects_records_list (params: {pid:(number),page:(number),kind?:((RecordKind | null)),tag?:(((string) | null)),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((Record[]))>> {
+    let { pid,page,kind,tag } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
         url: `/api/projects/${pid}/records/`,
         method: 'GET',
-        params: { page },
+        params: { page,kind,tag },
         headers: {  ...ovh },
         data,
         ...override
