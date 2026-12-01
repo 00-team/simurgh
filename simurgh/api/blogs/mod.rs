@@ -219,9 +219,33 @@ async fn r_set_data(
     .execute(&db.sql)
     .await;
 
+    let mut title = blog.title;
+    let mut detail = blog.detail;
+
     for bd in data.iter_mut() {
-        if let ContentBlock::Heading { level, .. } = bd {
-            *level = (*level).clamp(1, 6);
+        match bd {
+            ContentBlock::Heading { level, content, .. } => {
+                *level = (*level).clamp(1, 6);
+                if title.is_empty() && *level == 1 {
+                    title.clone_from(content);
+                }
+            }
+            ContentBlock::Text { groups, .. } => {
+                if !detail.is_empty() {
+                    continue;
+                }
+
+                for g in groups.iter() {
+                    for c in g.content.iter() {
+                        detail.push_str(c);
+                        detail.push('\n');
+                    }
+                    detail.pop();
+                }
+
+                detail.cut_off(250);
+            }
+            _ => {}
         }
     }
 
@@ -231,9 +255,10 @@ async fn r_set_data(
 
     let blog = sqlx::query_as! {
         Blog,
-        "update blogs set updated_at = ?, html = ?, data = ?
+        "update blogs set updated_at = ?, html = ?, data = ?,
+            title = ?, detail = ?
             where id = ? returning *",
-        now, html, data, blog.id
+        now, html, data, title, detail, blog.id
     }
     .fetch_one(&db.sql)
     .await?;

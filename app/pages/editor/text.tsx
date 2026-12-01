@@ -248,7 +248,7 @@ const Actions: Component<ActionsProps> = P => {
         document.removeEventListener('selectionchange', selection_change)
     })
 
-    function new_group() {
+    function new_group(with_style?: Partial<a.ContentStyle>) {
         setState({ spliter: false })
         let selection = document.getSelection()!
         let p = document.getElementById('block_paragraph_' + P.idx)
@@ -276,9 +276,11 @@ const Actions: Component<ActionsProps> = P => {
         let groups: number[] = []
         let data: Map<number, a.ContentTextGroup> = new Map()
         let outrange = -1
+        let sel_start = -1 // NEW: content offset where the selected group begins
 
         for (let n of p.childNodes) {
             if (n == sc) {
+                sel_start = content.length + soff // NEW
                 groups.push(content.length + soff)
                 outrange = 0
             }
@@ -301,6 +303,7 @@ const Actions: Component<ActionsProps> = P => {
 
                 for (let e of n.childNodes) {
                     if (e == sc) {
+                        sel_start = content.length + soff // NEW
                         groups.push(content.length + soff)
                         data.set(content.length + soff, tgd)
                         outrange = 0
@@ -328,23 +331,28 @@ const Actions: Component<ActionsProps> = P => {
 
         let grouped_content: a.ContentTextGroup[] = []
 
-        let last_g = 0
-        for (let [i, g] of groups.entries()) {
-            let cstr = content.slice(last_g, g)
-            if (!cstr) continue
-            let c = cstr.split('\n')
-            let d = data.get(last_g) || BLOG_TEXT_GROUP_DEF
-            grouped_content.push({ ...d, content: c })
-
-            last_g = g
-            if (i == groups.length - 1) {
-                let cstr = content.slice(last_g)
-                if (!cstr) continue
-                let c = cstr.split('\n')
-                let d = data.get(last_g) || BLOG_TEXT_GROUP_DEF
-                grouped_content.push({ ...d, content: c })
-            }
+        // NEW: small helper replaces the duplicated slice logic
+        let push_group = (from: number, to?: number) => {
+            let cstr = content.slice(from, to)
+            if (!cstr) return
+            let d = data.get(from) || BLOG_TEXT_GROUP_DEF
+            let extra = from === sel_start ? with_style : undefined
+            grouped_content.push({
+                ...d,
+                style: {
+                    ...d.style,
+                    ...extra,
+                },
+                content: cstr.split('\n'),
+            })
         }
+
+        let last_g = 0
+        for (let g of groups) {
+            push_group(last_g, g)
+            last_g = g
+        }
+        push_group(last_g) // trailing remainder
 
         p.innerHTML = ''
         P.onNewGroup()
@@ -357,6 +365,10 @@ const Actions: Component<ActionsProps> = P => {
     }
 
     function set_style(v: Partial<a.ContentStyle>) {
+        if (state.spliter) {
+            new_group(v)
+            return
+        }
         setStore(
             produce(s => {
                 let g = (s.data[P.idx] as BlogText).groups[P.ag]
@@ -392,7 +404,7 @@ const Actions: Component<ActionsProps> = P => {
                 >
                     <button
                         class='action icon title_small flex active'
-                        onClick={new_group}
+                        onClick={() => new_group()}
                     >
                         گروه جدید
                         <SplitIcon />

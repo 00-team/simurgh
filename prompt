@@ -1,3 +1,5 @@
+write a blog about effects of a chair on health in فارسی
+
 i want you to write me a blog in a json format this is my own custom format
 for a blog editor. each section is a block and a block can be a text. image. audio
 etc etc. then i just render these json blocks into a html format my self
@@ -6,16 +8,17 @@ this is the types for it:
 
 ```typescript
 
-type BlogDirection = "ltr"|"rtl";
-type BlogStyle = { bold:(boolean),code:(boolean),color?:(((string) | null)),font_family?:(((string) | null)),font_size:(number),italic:(boolean),mark:(boolean),underline:(boolean), };
-type BlogTextGroup = { content:(((string)[])),style:BlogStyle,url?:(((string) | null)), };
-type BlogListItem = { children?:((((BlogListItem[])) | null)),text:(string), };
-type BlogCheckListItem = { checked:(boolean),children?:((((BlogCheckListItem[])) | null)),text:(string), };
-type BlogData = ({ align:BlogAlign,content:(string),dir:BlogDirection,kind:("heading"),level:(number), })|({ align:BlogAlign,dir:BlogDirection,groups:((BlogTextGroup[])),kind:("text"), })|({ align:BlogAlign,alt:(string),kind:("image"),record_id?:(((number) | null)),url:(string), })|({ align:BlogAlign,kind:("audio"),record_id?:(((number) | null)),url:(string), })|({ align:BlogAlign,kind:("video"),record_id?:(((number) | null)),url:(string), })|({ align:BlogAlign,kind:("map"),latitude:(number),longitude:(number), })|({ align:BlogAlign,dir:BlogDirection,items:((BlogListItem[])),kind:("list"),ordered:(boolean), })|({ align:BlogAlign,dir:BlogDirection,items:((BlogCheckListItem[])),kind:("check_list"),ordered:(boolean), })|({ kind:("break"), })|({ kind:("empty"), });
+export type ContentAlign = "left"|"center"|"right";
+export type ContentDirection = "ltr"|"rtl";
+export type ContentStyle = { bold:(boolean),code:(boolean),color?:(((string) | null)),font_family?:(((string) | null)),font_size:(number),italic:(boolean),mark:(boolean),underline:(boolean), };
+export type ContentTextGroup = { content:(((string)[])),style:ContentStyle,url?:(((string) | null)), };
+export type ContentListItem = { children?:((((ContentListItem[])) | null)),text:(string), };
+export type ContentCheckListItem = { checked:(boolean),children?:((((ContentCheckListItem[])) | null)),text:(string), };
+export type ContentBlock = ({ align:ContentAlign,content:(string),dir:ContentDirection,kind:("heading"),level:(number), })|({ align:ContentAlign,dir:ContentDirection,groups:((ContentTextGroup[])),kind:("text"), })|({ align:ContentAlign,alt:(string),kind:("image"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("audio"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("video"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("map"),latitude:(number),longitude:(number), })|({ align:ContentAlign,dir:ContentDirection,items:((ContentListItem[])),kind:("list"),ordered:(boolean), })|({ align:ContentAlign,dir:ContentDirection,items:((ContentCheckListItem[])),kind:("check_list"),ordered:(boolean), })|({ align:ContentAlign,kind:("i_frame"),src:(string), })|({ kind:("break"), })|({ kind:("empty"), });
 ```
 
-return me a list of BlogData in a json format. and only output json nothing else
-in blog text group each item in `content` is a line and list blocks can have a nested lists as children optinally
+return me a list of ContentBlock in a json format. and only output json nothing else
+in content text group each item in `content` is a line and list blocks can have a nested lists as children optinally
 
 use placeholder images if you cant find any actually images or media
 for images and video if you can give external image links if not just use place holder images but 
