@@ -60,6 +60,7 @@ pub enum NestError {
     PasswordMismatch,
     UserBanned,
     PermissionDenied,
+    SubscriptionExpired,
 
     NotFound, // 404
 

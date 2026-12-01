@@ -15,6 +15,8 @@ pub struct Config {
 impl Config {
     /// 180 days
     pub const TOKEN_LIFE: u64 = 180 * 24 * 3600;
+    /// 2 week
+    pub const SUBSCRIPTION_TOLERANCE: i64 = 14 * 86400;
 
     pub const API_VERSION: &str = "0.1.0";
     pub const PORT: u16 = 7700;

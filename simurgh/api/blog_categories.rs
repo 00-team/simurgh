@@ -8,7 +8,7 @@ use crate::config::Config;
 use crate::docs::UpdatePaths;
 use crate::models::blog::BlogCategory;
 use crate::models::project::Project;
-use crate::models::{AppErr, ListInput, Response};
+use crate::models::{Horp, Jorp, ListInput};
 use crate::state::SimurghDb;
 use crate::utils;
 use crate::utils::CutOff;
@@ -16,13 +16,7 @@ use crate::utils::CutOff;
 #[derive(OpenApi)]
 #[openapi(
     tags((name = "api::blog-categories")),
-    paths(
-        category_list, category_add, category_get,
-        category_update, category_delete
-    ),
-    components(schemas(
-        BlogCategory, BlogCategoryUpdateBody,
-    )),
+    paths(r_list, r_add, r_get, r_update, r_delete),
     servers((url = "/projects/{pid}/blog-categories")),
     modifiers(&UpdatePaths)
 )]
@@ -30,18 +24,19 @@ pub struct ApiDoc;
 
 #[utoipa::path(
     get,
-    params(("pid" = i64, Path, example = 1), ListInput),
+    params(("pid" = i64, Path), ListInput),
     responses((status = 200, body = Vec<BlogCategory>))
 )]
 /// List
 #[get("/")]
-async fn category_list(
+async fn r_list(
     project: Project, q: Query<ListInput>, db: Data<SimurghDb>,
-) -> Response<Vec<BlogCategory>> {
+) -> Jorp<Vec<BlogCategory>> {
     let offset = q.page * 32;
     let result = sqlx::query_as! {
         BlogCategory,
-        "select * from blog_categories where project = ? order by id desc limit 32 offset ?",
+        "select * from blog_categories where project = ?
+            order by id desc limit 32 offset ?",
         project.id, offset
     }
     .fetch_all(&db.sql)
@@ -52,30 +47,32 @@ async fn category_list(
 
 #[utoipa::path(
     post,
-    params(("pid" = i64, Path, example = 1)),
+    params(("pid" = i64, Path)),
     responses((status = 200, body = BlogCategory))
 )]
 /// Add
 #[post("/")]
-async fn category_add(
-    project: Project, db: Data<SimurghDb>,
-) -> Response<BlogCategory> {
+async fn r_add(project: Project, db: Data<SimurghDb>) -> Jorp<BlogCategory> {
+    project.check_subscription()?;
+
     let mut tries = 0;
-    let (id, slug) = loop {
+    let cat = loop {
         let slug = format!(
             "{}-{}",
             project.blog_category_count,
             random_string(Config::SLUG_ABC, 16)
         );
-        let result = sqlx::query! {
-            "insert into blog_categories(slug, project, label) values(?,?,'')",
+        let result = sqlx::query_as! {
+            BlogCategory,
+            "insert into blog_categories(slug, project, label)
+                values(?,?,'') returning *",
             slug, project.id
         }
-        .execute(&db.sql)
+        .fetch_one(&db.sql)
         .await;
 
         if let Ok(result) = result {
-            break (result.last_insert_rowid(), slug);
+            break result;
         }
 
         tries += 1;
@@ -84,29 +81,17 @@ async fn category_add(
         }
     };
 
-    sqlx::query! {
-        "update projects set blog_category_count = blog_category_count + 1
-        where id = ?", project.id
-    }
-    .execute(&db.sql)
-    .await?;
-
-    Ok(Json(BlogCategory {
-        id,
-        slug,
-        project: project.id,
-        ..Default::default()
-    }))
+    Ok(Json(cat))
 }
 
 #[utoipa::path(
     get,
-    params(("pid" = i64, Path, example = 1), ("bcid" = i64, Path, example = 1)),
+    params(("pid" = i64, Path), ("bcid" = i64, Path)),
     responses((status = 200, body = BlogCategory))
 )]
 /// Get
 #[get("/{bcid}/")]
-async fn category_get(category: BlogCategory) -> Response<BlogCategory> {
+async fn r_get(category: BlogCategory) -> Jorp<BlogCategory> {
     Ok(Json(category))
 }
 
@@ -119,16 +104,17 @@ struct BlogCategoryUpdateBody {
 
 #[utoipa::path(
     patch,
-    params(("pid" = i64, Path, example = 1), ("bcid" = i64, Path, example = 1)),
+    params(("pid" = i64, Path), ("bcid" = i64, Path)),
     request_body = BlogCategoryUpdateBody,
     responses((status = 200, body = BlogCategory))
 )]
 /// Update
 #[patch("/{bcid}/")]
-async fn category_update(
-    category: BlogCategory, body: Json<BlogCategoryUpdateBody>,
-    db: Data<SimurghDb>,
-) -> Response<BlogCategory> {
+async fn r_update(
+    project: Project, category: BlogCategory,
+    body: Json<BlogCategoryUpdateBody>, db: Data<SimurghDb>,
+) -> Jorp<BlogCategory> {
+    project.check_subscription()?;
     let mut category = category;
 
     utils::verify_slug(&body.slug)?;
@@ -152,36 +138,27 @@ async fn category_update(
 
 #[utoipa::path(
     delete,
-    params(("pid" = i64, Path, example = 1), ("bcid" = i64, Path, example = 1)),
+    params(("pid" = i64, Path), ("bcid" = i64, Path)),
     responses((status = 200))
 )]
 /// Delete
 #[delete("/{bcid}/")]
-async fn category_delete(
-    category: BlogCategory, db: Data<SimurghDb>,
-) -> Result<HttpResponse, AppErr> {
-    sqlx::query! {
-        "delete from blog_categories where id = ?",
-        category.id,
-    }
-    .execute(&db.sql)
-    .await?;
-
-    sqlx::query! {
-        "update projects set blog_category_count = blog_category_count - 1
-        where id = ?", category.project
-    }
-    .execute(&db.sql)
-    .await?;
+async fn r_delete(
+    project: Project, category: BlogCategory, db: Data<SimurghDb>,
+) -> Horp {
+    project.check_subscription()?;
+    sqlx::query!("delete from blog_categories where id = ?", category.id,)
+        .execute(&db.sql)
+        .await?;
 
     Ok(HttpResponse::Ok().finish())
 }
 
 pub fn router() -> Scope {
     Scope::new("/{pid}/blog-categories")
-        .service(category_add)
-        .service(category_list)
-        .service(category_get)
-        .service(category_update)
-        .service(category_delete)
+        .service(r_add)
+        .service(r_list)
+        .service(r_get)
+        .service(r_update)
+        .service(r_delete)
 }

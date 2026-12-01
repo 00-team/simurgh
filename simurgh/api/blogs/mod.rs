@@ -9,8 +9,8 @@ use utoipa::{OpenApi, ToSchema};
 use crate::config::Config;
 use crate::docs::UpdatePaths;
 use crate::models::blog::Blog;
-use crate::models::content::ContentBlock;
 use crate::models::content::render::content_render;
+use crate::models::content::{ContentBlock, content_usages};
 use crate::models::project::Project;
 use crate::models::record::RecordKind;
 use crate::models::user::User;
@@ -38,7 +38,7 @@ pub struct ApiDoc;
 
 #[utoipa::path(
     get,
-    params(("pid" = i64, Path, example = 1), ListInput),
+    params(("pid" = i64, Path), ListInput),
     responses((status = 200, body = Vec<Blog>))
 )]
 /// List
@@ -61,14 +61,16 @@ async fn r_list(
 
 #[utoipa::path(
     post,
-    params(("pid" = i64, Path, example = 1)),
+    params(("pid" = i64, Path)),
     responses((status = 200, body = Blog))
 )]
 /// Add
 #[post("/")]
 async fn r_add(
-    user: User, project: Project, db: Data<SimurghDb>,
+    project: Project, user: User, db: Data<SimurghDb>,
 ) -> Jorp<Blog> {
+    project.check_subscription()?;
+
     let mut tries = 0;
     let blog = loop {
         let now = nest::sys_now() as i64;
@@ -130,9 +132,10 @@ struct BlogUpdateBody {
 /// Update
 #[patch("/{bid}/")]
 async fn r_update(
-    mut blog: Blog, mut body: Json<BlogUpdateBody>, db: Data<SimurghDb>,
+    project: Project, mut blog: Blog, mut body: Json<BlogUpdateBody>,
+    db: Data<SimurghDb>,
 ) -> Jorp<Blog> {
-    // let mut blog = blog;
+    project.check_subscription()?;
 
     utils::verify_slug(&body.slug)?;
 
@@ -184,9 +187,37 @@ async fn r_update(
 /// Update Data
 #[put("/{bid}/data/")]
 async fn r_set_data(
-    blog: Blog, body: Json<Vec<ContentBlock>>, db: Data<SimurghDb>,
+    project: Project, blog: Blog, body: Json<Vec<ContentBlock>>,
+    db: Data<SimurghDb>,
 ) -> Jorp<Blog> {
+    project.check_subscription()?;
     let mut data = body.0;
+
+    let old_rc = content_usages(&blog.data);
+    let new_rc = content_usages(&data);
+
+    let new_uc = JsonStr(new_rc.difference(&old_rc).collect::<Vec<_>>());
+    let old_uc = JsonStr(old_rc.difference(&new_rc).collect::<Vec<_>>());
+
+    let _ = sqlx::query!(
+        "INSERT OR IGNORE INTO record_blog_usage (record, blog)
+            SELECT r.id, ?2 FROM records AS r
+            WHERE r.id IN (SELECT value FROM json_each(?1)) and r.project = ?3",
+        new_uc,
+        blog.id,
+        blog.project
+    )
+    .execute(&db.sql)
+    .await;
+
+    let _ = sqlx::query!(
+        "delete from record_blog_usage where blog = ? and record in 
+            (SELECT value FROM json_each(?))",
+        blog.id,
+        old_uc,
+    )
+    .execute(&db.sql)
+    .await;
 
     for bd in data.iter_mut() {
         if let ContentBlock::Heading { level, .. } = bd {
@@ -217,7 +248,9 @@ async fn r_set_data(
 )]
 /// Delete
 #[delete("/{bid}/")]
-async fn r_delete(blog: Blog, db: Data<SimurghDb>) -> Horp {
+async fn r_delete(project: Project, blog: Blog, db: Data<SimurghDb>) -> Horp {
+    project.check_subscription()?;
+
     sqlx::query!("delete from blogs where id = ?", blog.id)
         .execute(&db.sql)
         .await?;

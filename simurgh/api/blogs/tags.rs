@@ -2,6 +2,7 @@ use actix_web::web::{Data, Json, Path};
 use actix_web::{HttpResponse, delete, get, post};
 
 use crate::models::blog::{Blog, BlogTag};
+use crate::models::project::Project;
 use crate::models::{Horp, Jorp};
 use crate::state::SimurghDb;
 
@@ -38,8 +39,11 @@ struct BlogTagAddBody {
 /// Tag Add
 #[post("/{bid}/tags/")]
 async fn r_add(
-    blog: Blog, body: Json<BlogTagAddBody>, db: Data<SimurghDb>,
+    project: Project, blog: Blog, body: Json<BlogTagAddBody>,
+    db: Data<SimurghDb>,
 ) -> Horp {
+    project.check_subscription()?;
+
     sqlx::query! {
         "insert into blog_tag(blog, tag) values(?, ?)",
         blog.id, body.tag
@@ -58,8 +62,11 @@ async fn r_add(
 /// Tag Remove
 #[delete("/{bid}/tags/{tag_id}/")]
 async fn r_delete(
-    blog: Blog, path: Path<(i64, i64, i64)>, db: Data<SimurghDb>,
+    project: Project, blog: Blog, path: Path<(i64, i64, i64)>,
+    db: Data<SimurghDb>,
 ) -> Horp {
+    project.check_subscription()?;
+
     sqlx::query! {
         "delete from blog_tag where blog = ? AND tag = ?",
         blog.id, path.2

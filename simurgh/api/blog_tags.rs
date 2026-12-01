@@ -8,7 +8,7 @@ use crate::config::Config;
 use crate::docs::UpdatePaths;
 use crate::models::blog::BlogTag;
 use crate::models::project::Project;
-use crate::models::{AppErr, ListInput, Response};
+use crate::models::{Horp, Jorp, ListInput};
 use crate::state::SimurghDb;
 use crate::utils;
 use crate::utils::CutOff;
@@ -16,7 +16,7 @@ use crate::utils::CutOff;
 #[derive(OpenApi)]
 #[openapi(
     tags((name = "api::blog-tags")),
-    paths(tag_list, tag_add, tag_get, tag_update, tag_delete),
+    paths(r_list, r_add, r_get, r_update, r_delete),
     components(schemas(BlogTag, BlogTagUpdateBody)),
     servers((url = "/projects/{pid}/blog-tags")),
     modifiers(&UpdatePaths)
@@ -30,13 +30,14 @@ pub struct ApiDoc;
 )]
 /// List
 #[get("/")]
-async fn tag_list(
+async fn r_list(
     project: Project, q: Query<ListInput>, db: Data<SimurghDb>,
-) -> Response<Vec<BlogTag>> {
+) -> Jorp<Vec<BlogTag>> {
     let offset = q.page * 32;
     let result = sqlx::query_as! {
         BlogTag,
-        "select * from blog_tags where project = ? order by id desc limit 32 offset ?",
+        "select * from blog_tags where project = ?
+            order by id desc limit 32 offset ?",
         project.id, offset
     }
     .fetch_all(&db.sql)
@@ -52,7 +53,9 @@ async fn tag_list(
 )]
 /// Add
 #[post("/")]
-async fn tag_add(project: Project, db: Data<SimurghDb>) -> Response<BlogTag> {
+async fn r_add(project: Project, db: Data<SimurghDb>) -> Jorp<BlogTag> {
+    project.check_subscription()?;
+
     let mut tries = 0;
     let (id, slug) = loop {
         let slug = format!(
@@ -77,13 +80,6 @@ async fn tag_add(project: Project, db: Data<SimurghDb>) -> Response<BlogTag> {
         }
     };
 
-    sqlx::query! {
-        "update projects set blog_tag_count = blog_tag_count + 1
-        where id = ?", project.id
-    }
-    .execute(&db.sql)
-    .await?;
-
     Ok(Json(BlogTag { id, slug, project: project.id, ..Default::default() }))
 }
 
@@ -94,7 +90,7 @@ async fn tag_add(project: Project, db: Data<SimurghDb>) -> Response<BlogTag> {
 )]
 /// Get
 #[get("/{btid}/")]
-async fn tag_get(tag: BlogTag) -> Response<BlogTag> {
+async fn r_get(tag: BlogTag) -> Jorp<BlogTag> {
     Ok(Json(tag))
 }
 
@@ -113,25 +109,25 @@ struct BlogTagUpdateBody {
 )]
 /// Update
 #[patch("/{btid}/")]
-async fn tag_update(
-    tag: BlogTag, body: Json<BlogTagUpdateBody>, db: Data<SimurghDb>,
-) -> Response<BlogTag> {
-    let mut tag = tag;
+async fn r_update(
+    project: Project, tag: BlogTag, mut body: Json<BlogTagUpdateBody>,
+    db: Data<SimurghDb>,
+) -> Jorp<BlogTag> {
+    project.check_subscription()?;
 
     utils::verify_slug(&body.slug)?;
 
-    tag.slug = body.slug.clone();
-    tag.slug.cut_off(255);
-    tag.label = body.label.clone();
-    tag.label.cut_off(255);
-    tag.detail = body.detail.clone();
-    tag.detail.cut_off(2047);
+    body.slug.cut_off(255);
+    body.label.cut_off(255);
+    body.detail.cut_off(2047);
 
-    sqlx::query! {
-        "update blog_tags set slug = ?, label = ?, detail = ? where id = ?",
-        tag.slug, tag.label, tag.detail, tag.id
+    let tag = sqlx::query_as! {
+        BlogTag,
+        "update blog_tags set slug = ?, label = ?, detail = ?
+            where id = ? returning *",
+        body.slug, body.label, body.detail, tag.id
     }
-    .execute(&db.sql)
+    .fetch_one(&db.sql)
     .await?;
 
     Ok(Json(tag))
@@ -144,31 +140,21 @@ async fn tag_update(
 )]
 /// Delete
 #[delete("/{btid}/")]
-async fn tag_delete(
-    tag: BlogTag, db: Data<SimurghDb>,
-) -> Result<HttpResponse, AppErr> {
-    sqlx::query! {
-        "delete from blog_tags where id = ?",
-        tag.id,
-    }
-    .execute(&db.sql)
-    .await?;
+async fn r_delete(project: Project, tag: BlogTag, db: Data<SimurghDb>) -> Horp {
+    project.check_subscription()?;
 
-    sqlx::query! {
-        "update projects set blog_tag_count = blog_tag_count - 1
-        where id = ?", tag.project
-    }
-    .execute(&db.sql)
-    .await?;
+    sqlx::query!("delete from blog_tags where id = ?", tag.id,)
+        .execute(&db.sql)
+        .await?;
 
     Ok(HttpResponse::Ok().finish())
 }
 
 pub fn router() -> Scope {
     Scope::new("/{pid}/blog-tags")
-        .service(tag_add)
-        .service(tag_list)
-        .service(tag_get)
-        .service(tag_update)
-        .service(tag_delete)
+        .service(r_add)
+        .service(r_list)
+        .service(r_get)
+        .service(r_update)
+        .service(r_delete)
 }

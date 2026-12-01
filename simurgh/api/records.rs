@@ -1,9 +1,8 @@
 use actix_multipart::form::MultipartForm;
-// use actix_multipart::form::json::Json as MPJson;
 use actix_multipart::form::tempfile::TempFile;
 use actix_web::web::{Data, Json, Query};
 use actix_web::{HttpResponse, Scope, delete, get, patch, post};
-use media::{MediaPhoto, RecordPath, RecordPathKind};
+use media::MediaPhoto;
 use nest::utils::random_salt;
 use utoipa::{OpenApi, ToSchema};
 
@@ -77,13 +76,11 @@ pub struct RecordUpload {
 #[post("/photo/")]
 async fn r_photo_add(
     project: Project, form: MultipartForm<RecordUpload>, db: Data<SimurghDb>,
-) -> Response<Record> {
+) -> Jorp<Record> {
+    project.check_subscription()?;
+
     let now = nest::sys_now() as i64;
     let salt = random_salt();
-    // let size = form.record.size as i64;
-    // let mime = form.record.content_type.map(|c| c.to_string());
-
-    // let usages = JsonStr(form.usages.0.clone());
 
     let pp = form.record.file.path();
     let (temp, info) = MediaPhoto::new(pp, form.record.file_name.clone())?
@@ -92,37 +89,18 @@ async fn r_photo_add(
 
     let record = sqlx::query_as! {
         Record,
-        "insert into records(project, salt, size, created_at, kind)
-        values(?,?,?,?,?) returning *",
-        project.id, salt, info.size, now, RecordKind::Photo
+        "insert into records(
+            project, salt, created_at, kind,
+            size, width, height
+        )
+        values(?,?,?,?,?,?,?) returning *",
+        project.id, salt, now, RecordKind::Photo,
+        info.size, info.width, info.height
     }
     .fetch_one(&db.sql)
     .await?;
 
     temp.save(project.id, record.id, record.salt.clone())?;
-
-    // let record = Record {
-    //     id: result.last_insert_rowid(),
-    //     project: Some(project.id),
-    //     salt,
-    //     name,
-    //     size,
-    //     mime,
-    //     usages,
-    //     created_at: now,
-    // };
-
-    // utils::save_record(form.record.file.path(), record.id, &record.salt)?;
-
-    sqlx::query! {
-        "update projects set
-            storage = storage + ?,
-            record_count = record_count + 1
-        where id = ?",
-        record.size, project.id
-    }
-    .execute(&db.sql)
-    .await?;
 
     Ok(Json(record))
 }
@@ -186,8 +164,11 @@ struct RecordUpdateBody {
 /// Update
 #[patch("/{rid}/")]
 async fn r_update(
-    record: Record, body: Json<RecordUpdateBody>, db: Data<SimurghDb>,
+    project: Project, record: Record, body: Json<RecordUpdateBody>,
+    db: Data<SimurghDb>,
 ) -> Jorp<Record> {
+    project.check_subscription()?;
+
     let rnew = sqlx::query_as! {
         Record,
         "update records set tag = ?, external_usage = ?
@@ -207,24 +188,15 @@ async fn r_update(
 )]
 /// Delete
 #[delete("/{rid}/")]
-async fn r_delete(record: Record, db: Data<SimurghDb>) -> Horp {
-    let pid = record.project;
-    RecordPath::new(record.id, record.salt, RecordPathKind::Webp, pid).delete();
+async fn r_delete(
+    project: Project, record: Record, db: Data<SimurghDb>,
+) -> Horp {
+    project.check_subscription()?;
+    record.as_path().delete();
 
-    sqlx::query! {
-        "update projects set storage = storage - ?,
-        record_count = record_count - 1 where id = ?",
-        record.size, pid
-    }
-    .execute(&db.sql)
-    .await?;
-
-    sqlx::query! {
-        "delete from records where id = ?",
-        record.id
-    }
-    .execute(&db.sql)
-    .await?;
+    sqlx::query!("delete from records where id = ?", record.id)
+        .execute(&db.sql)
+        .await?;
 
     Ok(HttpResponse::Ok().finish())
 }

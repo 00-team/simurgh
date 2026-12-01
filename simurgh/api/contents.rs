@@ -4,7 +4,7 @@ use utoipa::OpenApi;
 
 use crate::docs::UpdatePaths;
 use crate::models::content::render::content_render;
-use crate::models::content::{Content, ContentBlock};
+use crate::models::content::{Content, ContentBlock, content_usages};
 use crate::models::project::Project;
 use crate::models::{Horp, Jorp, JsonStr, ListInput, Response};
 use crate::state::SimurghDb;
@@ -57,6 +57,8 @@ pub struct ContentAddBody {
 async fn r_add(
     project: Project, body: Json<ContentAddBody>, db: Data<SimurghDb>,
 ) -> Jorp<Content> {
+    project.check_subscription()?;
+
     let now = nest::sys_now() as i64;
     let content = sqlx::query_as! {
         Content,
@@ -95,9 +97,39 @@ struct ContentSetDataBody {
 /// Set Data
 #[put("/{cid}/data/")]
 async fn r_set_data(
-    content: Content, body: Json<ContentSetDataBody>, db: Data<SimurghDb>,
+    project: Project, content: Content, body: Json<ContentSetDataBody>,
+    db: Data<SimurghDb>,
 ) -> Jorp<Content> {
+    project.check_subscription()?;
+
     let mut data = body.0.data;
+
+    let old_rc = content_usages(&content.data);
+    let new_rc = content_usages(&data);
+
+    let new_uc = JsonStr(new_rc.difference(&old_rc).collect::<Vec<_>>());
+    let old_uc = JsonStr(old_rc.difference(&new_rc).collect::<Vec<_>>());
+
+    let _ = sqlx::query!(
+        "INSERT OR IGNORE INTO record_content_usage (record, content)
+            SELECT r.id, ?2 FROM records AS r
+            WHERE r.id IN (SELECT value FROM json_each(?1)) and r.project = ?3",
+        new_uc,
+        content.id,
+        content.project
+    )
+    .execute(&db.sql)
+    .await;
+
+    let _ = sqlx::query!(
+        "delete from record_content_usage where content = ? and record in 
+            (SELECT value FROM json_each(?))",
+        content.id,
+        old_uc,
+    )
+    .execute(&db.sql)
+    .await;
+
     for bd in data.iter_mut() {
         if let ContentBlock::Heading { level, .. } = bd {
             *level = (*level).clamp(1, 6);
@@ -127,13 +159,14 @@ async fn r_set_data(
 )]
 /// Delete
 #[delete("/{cid}/")]
-async fn r_delete(content: Content, db: Data<SimurghDb>) -> Horp {
-    sqlx::query! {
-        "delete from contents where id = ?",
-        content.id
-    }
-    .execute(&db.sql)
-    .await?;
+async fn r_delete(
+    project: Project, content: Content, db: Data<SimurghDb>,
+) -> Horp {
+    project.check_subscription()?;
+
+    sqlx::query!("delete from contents where id = ?", content.id)
+        .execute(&db.sql)
+        .await?;
 
     Ok(HttpResponse::Ok().finish())
 }

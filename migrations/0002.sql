@@ -198,6 +198,18 @@ CREATE TRIGGER blogs_clear_thumbnail_url
 BEFORE DELETE ON records
 BEGIN UPDATE blogs SET thumbnail_url = NULL WHERE thumbnail = OLD.id; END;
 
+
+create trigger blogs_thumbnail_update
+after update of thumbnail on blogs
+when old.thumbnail is not new.thumbnail
+begin
+    delete from record_blog_usage
+    where blog = old.id and record = old.thumbnail;
+
+    insert or ignore into record_blog_usage (record, blog)
+    select new.thumbnail, new.id where new.thumbnail is not null;
+end;
+
 begin;
 
 INSERT INTO records (project, salt, size, created_at, kind)

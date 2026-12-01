@@ -1,7 +1,9 @@
 use actix_web::{HttpMessage, HttpRequest, dev::Payload, web::Data};
 use std::{future::Future, pin::Pin};
 
-use crate::{AppErr, models::auth::AuthProject, state::SimurghDb};
+use crate::{
+    AppErr, config::Config, models::auth::AuthProject, state::SimurghDb,
+};
 
 #[derive(Debug, sqlx::FromRow, Default, Clone)]
 #[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
@@ -22,8 +24,19 @@ pub struct Project {
 }
 
 impl Project {
-    // TODO: do this
-    pub fn subscription_expired(&self) -> Result<(), AppErr> {
+    pub fn check_subscription(&self) -> Result<(), AppErr> {
+        if self.subscription_until < nest::sys_now() as i64 {
+            return nest::err!(SubscriptionExpired);
+        }
+        Ok(())
+    }
+
+    pub fn check_soft_subscription(&self) -> Result<(), AppErr> {
+        if self.subscription_until + Config::SUBSCRIPTION_TOLERANCE
+            < nest::sys_now() as i64
+        {
+            return nest::err!(SubscriptionExpired);
+        }
         Ok(())
     }
 }

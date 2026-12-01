@@ -10,7 +10,7 @@ use crate::docs::UpdatePaths;
 use crate::models::project::{Project, ProjectMaster};
 use crate::models::record::{Record, RecordKind};
 use crate::models::user::{User, UserProfile};
-use crate::models::{AppErr, Horp, Jorp, ListInput, Response};
+use crate::models::{Horp, Jorp, ListInput};
 use crate::state::SimurghDb;
 use crate::utils::CutOff;
 
@@ -58,7 +58,7 @@ async fn r_list(
 )]
 /// Get
 #[get("/{pid}/")]
-async fn r_get(project: Project) -> Response<Project> {
+async fn r_get(project: Project) -> Jorp<Project> {
     Ok(Json(project))
 }
 
@@ -77,27 +77,26 @@ struct ProjectUpdateBody {
 /// Update
 #[patch("/{pid}/")]
 async fn r_update(
-    project: Project, body: Json<ProjectUpdateBody>, db: Data<SimurghDb>,
-) -> Response<Project> {
-    let mut project = project;
+    project: Project, mut body: Json<ProjectUpdateBody>, db: Data<SimurghDb>,
+) -> Jorp<Project> {
+    project.check_subscription()?;
 
-    project.name.clone_from(&body.name);
-    project.name.cut_off(255);
-    project.updated_at = nest::sys_now() as i64;
+    body.name.cut_off(255);
+    let now = nest::sys_now() as i64;
 
-    if let Some(ak) = body.api_key {
-        if ak {
-            project.api_key = Some(random_string(Config::API_KEY_ABC, 42));
-        } else {
-            project.api_key = None;
-        }
+    let api_key = if let Some(ak) = body.api_key {
+        if ak { Some(random_string(Config::API_KEY_ABC, 42)) } else { None }
+    } else {
+        project.api_key
+    };
+
+    let project = sqlx::query_as! {
+        Project,
+        "update projects set name = ?, updated_at = ?, api_key = ?
+            where id = ? returning *",
+        body.name, now, api_key, project.id,
     }
-
-    sqlx::query! {
-        "update projects set name = ?, updated_at = ?, api_key = ? where id = ?",
-        project.name, project.updated_at, project.api_key, project.id,
-    }
-    .execute(&db.sql)
+    .fetch_one(&db.sql)
     .await?;
 
     Ok(Json(project))
@@ -110,9 +109,7 @@ async fn r_update(
 )]
 /// Delete
 #[delete("/{pid}/")]
-async fn r_delete(
-    project: Project, db: Data<SimurghDb>,
-) -> Result<HttpResponse, AppErr> {
+async fn r_delete(project: ProjectMaster, db: Data<SimurghDb>) -> Horp {
     {
         let records = sqlx::query_as! {
             Record,
@@ -138,37 +135,7 @@ async fn r_delete(
                 }
             };
         }
-
-        sqlx::query! {
-            "delete from records where project = ?",
-            project.id,
-        }
-        .execute(&db.sql)
-        .await?;
     }
-
-    // {
-    //     let blogs = sqlx::query_as! {
-    //         Blog,
-    //         "select * from blogs where project = ?",
-    //         project.id,
-    //     }
-    //     .fetch_all(&db.sql)
-    //     .await?;
-    //
-    //     // for b in blogs {
-    //     //     if let Some(t) = b.thumbnail {
-    //     //         utils::remove_record(&format!("bt-{}-{t}", b.id));
-    //     //     }
-    //     // }
-    //
-    //     sqlx::query! {
-    //         "delete from blogs where project = ?",
-    //         project.id,
-    //     }
-    //     .execute(&db.sql)
-    //     .await?;
-    // }
 
     sqlx::query! {
         "delete from projects where id = ?",
@@ -213,6 +180,8 @@ async fn r_member_list(
 async fn r_member_add(
     project: ProjectMaster, path: Path<(i64, i64)>, db: Data<SimurghDb>,
 ) -> Horp {
+    project.check_subscription()?;
+
     if Some(path.1) == project.owner {
         return nest::err!(BadRequest, "cannot make the owner a member");
     }

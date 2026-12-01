@@ -31,8 +31,6 @@ pub struct Record {
     pub size: i64,
     pub created_at: i64,
     pub kind: RecordKind,
-    // #[schema(value_type = Vec<RecordUsage>)]
-    // pub usages: super::JsonStr<Vec<RecordUsage>>,
     pub duration: f64,
     pub has_m3u8: bool,
     pub width: i64,
