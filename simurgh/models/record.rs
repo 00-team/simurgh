@@ -38,6 +38,7 @@ pub struct Record {
     pub width: i64,
     pub height: i64,
     pub usage_count: i64,
+    pub external_usage: bool,
 }
 
 impl Record {

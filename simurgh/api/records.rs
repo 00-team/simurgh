@@ -17,7 +17,7 @@ use crate::state::SimurghDb;
 #[openapi(
     tags((name = "api::records")),
     paths(
-        r_list, r_get, r_update, r_photo_add, r_delete
+        r_list, r_get, r_get_usages, r_update, r_photo_add, r_delete
     ),
     components(schemas(Record, RecordUpload, RecordUpdateBody, RecordUsage)),
     servers((url = "/projects/{pid}/records")),
@@ -138,9 +138,43 @@ async fn r_get(record: Record) -> Response<Record> {
     Ok(Json(record))
 }
 
+#[derive(serde::Serialize, utoipa::ToSchema)]
+struct RecordUsages {
+    contents: Vec<i64>,
+    blogs: Vec<i64>,
+}
+
+#[utoipa::path(
+    get,
+    params(("pid" = i64, Path), ("rid" = i64, Path)),
+    responses((status = 200, body = RecordUsages))
+)]
+/// Get
+#[get("/{rid}/usages/")]
+async fn r_get_usages(
+    record: Record, db: Data<SimurghDb>,
+) -> Jorp<RecordUsages> {
+    let contents = sqlx::query_scalar! {
+        "select content from record_content_usage where record = ?",
+        record.id
+    }
+    .fetch_all(&db.sql)
+    .await?;
+
+    let blogs = sqlx::query_scalar! {
+        "select blog from record_blog_usage where record = ?",
+        record.id
+    }
+    .fetch_all(&db.sql)
+    .await?;
+
+    Ok(Json(RecordUsages { contents, blogs }))
+}
+
 #[derive(serde::Deserialize, utoipa::ToSchema)]
 struct RecordUpdateBody {
     tag: String,
+    external_usage: bool,
 }
 
 #[utoipa::path(
@@ -156,8 +190,9 @@ async fn r_update(
 ) -> Jorp<Record> {
     let rnew = sqlx::query_as! {
         Record,
-        "update records set tag = ? where id = ? returning *",
-        body.tag, record.id
+        "update records set tag = ?, external_usage = ?
+            where id = ? returning *",
+        body.tag, body.external_usage, record.id
     }
     .fetch_one(&db.sql)
     .await?;
@@ -198,6 +233,7 @@ pub fn router() -> Scope {
     Scope::new("/{pid}/records")
         .service(r_photo_add)
         .service(r_list)
+        .service(r_get_usages)
         .service(r_get)
         .service(r_update)
         .service(r_delete)

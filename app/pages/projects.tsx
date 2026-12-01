@@ -34,7 +34,6 @@ const Projects: Component<Props> = P => {
         setParams({ page })
         setState({ loading: true })
 
-        console.log(P.admin)
         let r
         if (P.admin) {
             r = await a.api_admin_projects_list({ page })
@@ -47,7 +46,7 @@ const Projects: Component<Props> = P => {
     }
 
     async function projects_new() {
-        /// TODO: make a popup to select an owner 
+        /// TODO: make a popup to select an owner
         let r = await a.api_admin_projects_post({})
         if (r.err()) return
         projects_list(state.page)

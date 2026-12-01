@@ -2,6 +2,16 @@
 PRAGMA foreign_keys = OFF;
 BEGIN TRANSACTION;
 
+create table contents (
+    id integer primary key not null,
+    project integer not null references projects(id) on delete cascade,
+    item_id integer not null,
+    html text not null default '',
+    data text not null default '[]',
+    updated_at integer not null default 0,
+    created_at integer not null
+);
+
 drop table users;
 
 CREATE TABLE users (
@@ -44,6 +54,7 @@ CREATE TABLE records_new (
     height integer not null default 0,
 
     usage_count integer not null default 0,
+    external_usage boolean not null default false,
 
     created_at integer not null
 );
@@ -63,25 +74,31 @@ create table record_blog_usage (
     primary key(blog, record)
 ) without rowid;
 
+create table record_content_usage (
+    record integer not null references records(id) on delete cascade,
+    content integer not null references contents(id) on delete cascade,
+    primary key(content, record)
+) without rowid;
+
 create index idx_blog_tag_tag on blog_tag(tag);
 
--- Increment when a usage is added
+-- record blog triggers
 CREATE TRIGGER record_blog_usage_ai
 AFTER INSERT ON record_blog_usage
-BEGIN
-    UPDATE records
-    SET usage_count = usage_count + 1
-    WHERE id = NEW.record;
-END;
+BEGIN UPDATE records SET usage_count = usage_count + 1 WHERE id = NEW.record; END;
 
--- Decrement when a usage is removed
 CREATE TRIGGER record_blog_usage_ad
 AFTER DELETE ON record_blog_usage
-BEGIN
-    UPDATE records
-    SET usage_count = usage_count - 1
-    WHERE id = OLD.record;
-END;
+BEGIN UPDATE records SET usage_count = usage_count - 1 WHERE id = OLD.record; END;
+
+-- record content triggers
+CREATE TRIGGER record_content_usage_ai
+AFTER INSERT ON record_content_usage
+BEGIN UPDATE records SET usage_count = usage_count + 1 WHERE id = NEW.record; END;
+
+CREATE TRIGGER record_content_usage_ad
+AFTER DELETE ON record_content_usage
+BEGIN UPDATE records SET usage_count = usage_count - 1 WHERE id = OLD.record; END;
 
 
 update projects set
@@ -140,16 +157,6 @@ PRAGMA foreign_key_check;
 
 COMMIT;
 
-create table contents (
-    id integer primary key not null,
-    project integer not null references projects(id) on delete cascade,
-    item_id integer not null,
-    html text not null default '',
-    data text not null default '[]',
-    updated_at integer not null default 0,
-    created_at integer not null
-);
-
 
 create table blogs_new (
     id integer primary key not null,
@@ -189,11 +196,7 @@ PRAGMA foreign_key_check;
 
 CREATE TRIGGER blogs_clear_thumbnail_url
 BEFORE DELETE ON records
-BEGIN
-  UPDATE blogs
-  SET thumbnail_url = NULL
-  WHERE thumbnail = OLD.id;
-END;
+BEGIN UPDATE blogs SET thumbnail_url = NULL WHERE thumbnail = OLD.id; END;
 
 begin;
 

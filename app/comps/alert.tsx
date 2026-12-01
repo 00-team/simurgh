@@ -9,7 +9,7 @@ import { LOCALE } from 'locale'
 type AlertModel = {
     type: 'info' | 'error' | 'success'
     subject: string
-    content: string
+    content?: string
     timeout: number
     timeleft: number
 }
@@ -113,7 +113,7 @@ const AlertCard: Component<{ a: AlertModel; i: number }> = P => {
             <Show when={P.a.content}>
                 <div class='body title_smaller'>
                     <p>
-                        {P.a.content.split('\n').map(line => (
+                        {P.a.content!.split('\n').map(line => (
                             <>
                                 {line}
                                 <br />

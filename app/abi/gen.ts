@@ -83,14 +83,16 @@ export function is_record_kind(value: string): value is RecordKind {
 }
 ;
 export const RECORD_KIND_DEF: RecordKind = 'photo';
-export type Record = { created_at:(number),duration:(number),has_m3u8:(boolean),height:(number),id:(number),kind:RecordKind,project:(number),salt:(string),size:(number),tag:(string),usage_count:(number),width:(number), };
-export const RECORD_DEF: Record = {created_at:(0),duration:(0),has_m3u8:(false),height:(0),id:(0),kind:RECORD_KIND_DEF,project:(0),salt:(''),size:(0),tag:(''),usage_count:(0),width:(0),};
-export type RecordUpdateBody = { tag:(string), };
-export const RECORD_UPDATE_BODY_DEF: RecordUpdateBody = {tag:(''),};
+export type Record = { created_at:(number),duration:(number),external_usage:(boolean),has_m3u8:(boolean),height:(number),id:(number),kind:RecordKind,project:(number),salt:(string),size:(number),tag:(string),usage_count:(number),width:(number), };
+export const RECORD_DEF: Record = {created_at:(0),duration:(0),external_usage:(false),has_m3u8:(false),height:(0),id:(0),kind:RECORD_KIND_DEF,project:(0),salt:(''),size:(0),tag:(''),usage_count:(0),width:(0),};
+export type RecordUpdateBody = { external_usage:(boolean),tag:(string), };
+export const RECORD_UPDATE_BODY_DEF: RecordUpdateBody = {external_usage:(false),tag:(''),};
 export type RecordUpload = { record:(File), };
 export const RECORD_UPLOAD_DEF: RecordUpload = {record:(new File([], '')),};
 export type RecordUsage = ({ id:(number),kind:("blog"), })|({ kind:("free"),reason:(string), });
 export const RECORD_USAGE_DEF: RecordUsage = ({id:(0),kind:('blog'),});
+export type RecordUsages = { blogs:(((number)[])),contents:(((number)[])), };
+export const RECORD_USAGES_DEF: RecordUsages = {blogs:([]),contents:([]),};
 export type UserProfile = { id:(number),name:(string), };
 export const USER_PROFILE_DEF: UserProfile = {id:(0),name:(''),};
 export type UserUpdateBody = { name:(string), };
@@ -1439,6 +1441,37 @@ export async function api_projects_records_patch (params: {pid:(number),rid:(num
             return !this.ok()
         },
     } as ud.Result<Record>
+
+}
+/**
+Get
+
+*/
+export async function api_projects_records_usages_get (params: {pid:(number),rid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<RecordUsages>> {
+    let { pid,rid } = params;
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/projects/${pid}/records/${rid}/usages/`,
+        method: 'GET',
+        params: {  },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: await r.json(),
+        ok(): this is ud.Ok<RecordUsages> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<RecordUsages>
 
 }
 /**
