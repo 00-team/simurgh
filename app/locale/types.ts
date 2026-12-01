@@ -20,8 +20,8 @@ export type DaysOfWeek = (typeof DAYS_OF_WEEK)[number]
 type Table = {
     days_of_week: DaysOfWeek
     nest_error: a.NestError
-    blog_align: a.BlogAlign
-    blog_dir: a.BlogDirection
+    blog_align: a.ContentAlign
+    blog_dir: a.ContentDirection
     // payment_label: PaymentMethod
     // category_kind: ProductCategory['kind']
     // attribute_kind: AttributeKind['kind']

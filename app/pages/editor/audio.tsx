@@ -10,7 +10,7 @@ import * as a from 'abi'
 import './style/audio.scss'
 import { DEFAULT_BLOCKS } from 'shared/def'
 
-type BlogAudio = Extract<a.BlogData, { kind: 'audio' }>
+type BlogAudio = Extract<a.ContentBlock, { kind: 'audio' }>
 
 type Props = {
     idx: number

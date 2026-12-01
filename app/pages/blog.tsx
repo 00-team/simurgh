@@ -38,7 +38,7 @@ export default () => {
     }
     const [state, setState] = createStore<State>({
         blog: { ...a.BLOG_DEF },
-        select_thumbnail: true,
+        select_thumbnail: false,
         // get blog_status() {
         //     let b: a.Blog = this.blog
         //     if (b.publish_at == null || b.publish_at > local_now())
@@ -71,7 +71,15 @@ export default () => {
             () => {
                 setState(
                     produce(s => {
-                        s.edit = { ...s.blog }
+                        s.edit = {
+                            thumbnail: s.blog.thumbnail,
+                            slug: s.blog.slug,
+                            detail: s.blog.detail,
+                            read_time: s.blog.read_time,
+                            title: s.blog.title,
+                            category: s.blog.category,
+                            publish_at: s.blog.publish_at,
+                        }
                     })
                 )
             },

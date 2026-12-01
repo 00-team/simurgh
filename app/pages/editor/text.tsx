@@ -25,9 +25,9 @@ import { setStore, store, unwrap_rec } from './store'
 import './style/text.scss'
 
 import * as a from 'abi'
-type BlogText = Extract<a.BlogData, { kind: 'text' }>
+type BlogText = Extract<a.ContentBlock, { kind: 'text' }>
 
-const BLOG_TEXT_GROUP_DEF: a.BlogTextGroup = {
+const BLOG_TEXT_GROUP_DEF: a.ContentTextGroup = {
     style: {
         bold: false,
         italic: false,
@@ -39,7 +39,7 @@ const BLOG_TEXT_GROUP_DEF: a.BlogTextGroup = {
     content: [],
 }
 
-function group_data(span: HTMLSpanElement): Omit<a.BlogTextGroup, 'content'> {
+function group_data(span: HTMLSpanElement): Omit<a.ContentTextGroup, 'content'> {
     return {
         style: {
             color: span.style.color,
@@ -63,7 +63,7 @@ export const EditorTextBlock: Component<Props> = P => {
     type State = {
         placeholder: boolean
         ag: number
-        group?: a.BlogTextGroup
+        group?: a.ContentTextGroup
         changed: boolean
     }
     const [state, setState] = createStore<State>({
@@ -80,7 +80,7 @@ export const EditorTextBlock: Component<Props> = P => {
     let p!: HTMLParagraphElement
 
     function pre_save() {
-        let groups: a.BlogTextGroup[] = []
+        let groups: a.ContentTextGroup[] = []
         let texts = ''
         p.childNodes.forEach(n => {
             if (n.nodeType == Node.TEXT_NODE) {
@@ -211,7 +211,7 @@ export const EditorTextBlock: Component<Props> = P => {
 }
 
 type ActionsProps = Props & {
-    group?: a.BlogTextGroup
+    group?: a.ContentTextGroup
     ag: number
     onNewGroup(): void
 }
@@ -272,7 +272,7 @@ const Actions: Component<ActionsProps> = P => {
 
         let content = ''
         let groups: number[] = []
-        let data: Map<number, a.BlogTextGroup> = new Map()
+        let data: Map<number, a.ContentTextGroup> = new Map()
         let outrange = -1
 
         for (let n of p.childNodes) {
@@ -291,7 +291,7 @@ const Actions: Component<ActionsProps> = P => {
             } else if (n.nodeName == 'BR') {
                 content += '\n'
             } else if (n instanceof HTMLSpanElement) {
-                let tgd: a.BlogTextGroup = { content: [], ...group_data(n) }
+                let tgd: a.ContentTextGroup = { content: [], ...group_data(n) }
                 if (outrange) {
                     groups.push(content.length)
                     data.set(content.length, tgd)
@@ -324,7 +324,7 @@ const Actions: Component<ActionsProps> = P => {
             }
         }
 
-        let grouped_content: a.BlogTextGroup[] = []
+        let grouped_content: a.ContentTextGroup[] = []
 
         let last_g = 0
         for (let [i, g] of groups.entries()) {
@@ -354,7 +354,7 @@ const Actions: Component<ActionsProps> = P => {
         )
     }
 
-    function set_style(v: Partial<a.BlogStyle>) {
+    function set_style(v: Partial<a.ContentStyle>) {
         setStore(
             produce(s => {
                 let g = (s.data[P.idx] as BlogText).groups[P.ag]
@@ -654,7 +654,7 @@ const FontSizeButton: Component<FontSizeButtonProps> = P => {
 
 type LinkButtonProps = {
     idx: number
-    group: a.BlogTextGroup
+    group: a.ContentTextGroup
     ag: number
 }
 const LinkButton: Component<LinkButtonProps> = P => {

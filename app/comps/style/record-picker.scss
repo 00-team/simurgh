@@ -31,6 +31,25 @@
     font-variant-numeric: tabular-nums;
     animation: rp-fade-in 160ms var(--rp-ease);
 
+    &.loading {
+        pointer-events: none;
+        user-select: none;
+    }
+
+    .loading-msg {
+        position: absolute;
+        inset: 0;
+        background-color: #121316af;
+        backdrop-filter: blur(6px);
+        text-shadow: #000 5px 5px 6px;
+        z-index: 10;
+        font-size: 70px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 5rem;
+    }
+
     * {
         box-sizing: border-box;
     }
@@ -117,6 +136,7 @@
     }
 
     .rp-body {
+        position: relative;
         flex: 1;
         min-height: 0;
         overflow-y: auto;
@@ -285,6 +305,7 @@
     }
 
     @media (max-width: 600px) {
+
         .rp-header,
         .rp-toolbar,
         .rp-footer {

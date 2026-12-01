@@ -27,6 +27,10 @@ pub fn content_render(data: &[ContentBlock]) -> String {
             }
         }
         ContentBlock::Image { url, alt, align, .. } => {
+            if url.is_empty() {
+                return rsx!();
+            }
+
             rsx! {
                 div {
                     style: "text-align: {align}",
@@ -59,21 +63,34 @@ pub fn content_render(data: &[ContentBlock]) -> String {
                 iframe { frameborder: "0", src: r"{src}" }
             }
         },
-        ContentBlock::Audio { url, align, .. } => rsx! {
-            div {
-                style: "text-align: {align}",
-                audio {
-                    src: "{url}",
-                    controls: true,
+        ContentBlock::Audio { url, align, .. } => 
+        {
+            if url.is_empty() {
+                return rsx!();
+            }
+            
+            rsx! {
+                div {
+                    style: "text-align: {align}",
+                    audio {
+                        src: "{url}",
+                        controls: true,
+                    }
                 }
             }
         },
-        ContentBlock::Video { url, align, .. } => rsx! {
-            div {
-                style: "text-align: {align}",
-                video {
-                    src: "{url}",
-                    controls: true,
+        ContentBlock::Video { url, align, .. } => {
+            if url.is_empty() {
+                return rsx!();
+            }
+
+            rsx! {
+                div {
+                    style: "text-align: {align}",
+                    video {
+                        src: "{url}",
+                        controls: true,
+                    }
                 }
             }
         },

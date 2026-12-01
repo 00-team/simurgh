@@ -198,7 +198,7 @@ async fn r_set_data(
     let html = content_render(&data);
     let data = JsonStr(data);
 
-    sqlx::query_as! {
+    let blog = sqlx::query_as! {
         Blog,
         "update blogs set updated_at = ?, html = ?, data = ?
             where id = ? returning *",

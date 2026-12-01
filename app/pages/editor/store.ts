@@ -1,4 +1,4 @@
-import { createEffect, createRoot } from 'solid-js'
+// import { createEffect, createRoot } from 'solid-js'
 import { createStore } from 'solid-js/store'
 
 import * as a from 'abi'
@@ -6,18 +6,24 @@ import * as a from 'abi'
 export const pre_save = new CustomEvent('editor_pre_save')
 
 export type Store = {
-    blog: a.Blog
-    data: a.BlogData[]
+    // blog: a.Blog
+    data: a.ContentBlock[]
+    og_data: a.ContentBlock[]
+    blog_id: number
+    pid: number
     active: number
-    block: a.BlogData | undefined
+    block: a.ContentBlock | undefined
     tg: number // text group active index
-    tgroup: a.BlogTextGroup | undefined
+    tgroup: a.ContentTextGroup | undefined
     show_groups: boolean
     show_raw: boolean
 }
 export const [store, setStore] = createStore<Store>({
-    blog: a.BLOG_DEF,
+    // blog: { ...a.BLOG_DEF },
     data: [],
+    og_data: [],
+    blog_id: 0,
+    pid: 0,
     active: -1,
     tg: -1,
     show_groups: false,
@@ -49,8 +55,8 @@ export function unwrap_rec<T>(value: T): T {
     return value
 }
 
-createRoot(() => {
-    createEffect(() => {
-        setStore({ data: unwrap_rec(store.blog.data) })
-    })
-})
+// createRoot(() => {
+//     createEffect(() => {
+//         setStore({ data: unwrap_rec(store.blog.data) })
+//     })
+// })

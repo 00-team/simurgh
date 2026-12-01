@@ -16,7 +16,7 @@ const HEADERS = [
     'عنوان کوچک تر',
 ]
 
-type BlogHeading = Extract<a.BlogData, { kind: 'heading' }>
+type BlogHeading = Extract<a.ContentBlock, { kind: 'heading' }>
 
 type Props = {
     idx: number
@@ -72,7 +72,7 @@ export const EditorHeadingBlock: Component<Props> = P => {
                         ))}
                     </div>
                     <div class='actions-wrapper aligns'>
-                        {a.BLOG_ALIGN.map(align => (
+                        {a.CONTENT_ALIGN.map(align => (
                             <button
                                 class='action icon'
                                 onClick={() => {

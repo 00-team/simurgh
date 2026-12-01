@@ -21,7 +21,7 @@ import { EditorEmptyBlock } from './empty'
 import { EditorHeadingBlock } from './heading'
 import { EditorImageBlock } from './image'
 import { EditorMapBlock } from './map'
-import { pre_save, setStore, store, unwrap_rec } from './store'
+import { pre_save, setStore, store } from './store'
 import './style/index.scss'
 import { EditorTextBlock } from './text'
 import { EditorVideoBlock } from './video'
@@ -40,17 +40,22 @@ export default () => {
             { exclude_status: [404] }
         ).then(r => {
             if (r.err()) return nav('/projects/')
-            setStore({ blog: r.body })
+            setStore({
+                data: r.body.data,
+                og_data: r.body.data,
+                blog_id: r.body.id,
+                pid: r.body.project,
+            })
         })
     })
 
     async function blog_update_data() {
-        if (!store.blog.id) return
+        if (!store.blog_id) return
 
         let r = await a.api_projects_blogs_data_put(
             {
-                pid: store.blog.project,
-                bid: store.blog.id,
+                pid: store.pid,
+                bid: store.blog_id,
             },
             store.data
         )
@@ -63,7 +68,7 @@ export default () => {
             type: 'success',
             timeout: 3,
         })
-        setStore({ blog: r.body })
+        setStore({ data: r.body.data, og_data: r.body.data })
     }
 
     let taraw!: HTMLTextAreaElement
@@ -139,7 +144,9 @@ export default () => {
                                     type: 'error',
                                     onSubmit: () => {
                                         setStore(s => ({
-                                            data: unwrap_rec(s.blog.data),
+                                            data: JSON.parse(
+                                                JSON.stringify(s.og_data)
+                                            ),
                                         }))
                                     },
                                     content: 'مطمعن به ریست کردن هستید؟',
@@ -225,7 +232,7 @@ export default () => {
                                 </button>
                             </div>
                         </Show>
-                        {store.data.map((block, i, a) => (
+                        {store.data.map((block, i, _) => (
                             <>
                                 <EditorBlock block={block} idx={i} />
                                 {/* {i != a.length - 1 && <div class='line' />} */}
@@ -240,15 +247,16 @@ export default () => {
 
 type EditorBlockProps = {
     idx: number
-    block: a.BlogData
+    block: a.ContentBlock
 }
 
 const EditorBlock: Component<EditorBlockProps> = P => {
-    // { [T in a.BlogData as T['kind']]: T }
+    // { [T in a.ContentBlock as T['kind']]: T }
 
     const BLOCKS: {
-        [T in a.BlogData as T['kind']]: Component<{ idx: number; block: T }>
+        [T in a.ContentBlock as T['kind']]: Component<{ idx: number; block: T }>
     } = {
+        i_frame: () => 'todo',
         check_list: () => 'todo',
         list: () => 'todo',
         heading: EditorHeadingBlock,

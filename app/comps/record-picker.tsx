@@ -18,12 +18,14 @@ export const RecordPicker: Component<Rpr> = P => {
         tag: string
         kind: a.RecordKind | undefined
         page: number
+        loading: boolean
     }
     const [state, setState] = createStore<State>({
         records: [],
         tag: '',
         kind: P.kind,
         page: 0,
+        loading: false,
     })
 
     const params = useParams()
@@ -65,6 +67,52 @@ export const RecordPicker: Component<Rpr> = P => {
         setState('records', r.body)
     }
 
+    async function upload_files(files: FileList) {
+        let proms = []
+        for (let f of files) {
+            if (f.type == 'image/svg+xml') continue
+
+            if (f.type.startsWith('image/')) {
+                proms.push(
+                    a.api_projects_records_photo_post(
+                        { pid: pidm() },
+                        { record: f }
+                    )
+                )
+
+                continue
+            }
+
+            addAlert({
+                type: 'error',
+                subject: 'این فایل ساپورتی نداره',
+                timeout: 7,
+                content: f.type,
+            })
+            break
+        }
+
+        if (proms.length == 0) {
+            addAlert({
+                type: 'error',
+                subject: 'این فایل ساپورتی نداره',
+                timeout: 7,
+                content: '',
+            })
+            return
+        }
+
+        setState({ loading: true })
+
+        let rs = await Promise.all(proms)
+        for (let r of rs) {
+            if (r.err()) continue
+            if (state.kind && r.body.kind != state.kind) continue
+            setState(produce(s => s.records.unshift(r.body)))
+        }
+        setState({ loading: false })
+    }
+
     function add_record() {
         let el = document.createElement('input')
         el.setAttribute('type', 'file')
@@ -76,64 +124,9 @@ export const RecordPicker: Component<Rpr> = P => {
 
         el.setAttribute('accept', accept)
         el.setAttribute('multiple', 'true')
-        el.onchange = async () => {
+        el.onchange = () => {
             if (!el.files) return
-
-            let proms = []
-            for (let f of el.files) {
-                if (f.type == 'image/svg+xml') continue
-
-                if (f.type.startsWith('image/')) {
-                    proms.push(
-                        a.api_projects_records_photo_post(
-                            { pid: pidm() },
-                            { record: f }
-                        )
-                    )
-
-                    continue
-                }
-
-                addAlert({
-                    type: 'error',
-                    subject: 'این فایل ساپورتی نداره',
-                    timeout: 7,
-                    content: f.type,
-                })
-                break
-            }
-
-            if (proms.length == 0) {
-                addAlert({
-                    type: 'error',
-                    subject: 'این فایل ساپورتی نداره',
-                    timeout: 7,
-                    content: '',
-                })
-                return
-            }
-
-            let rs = await Promise.all(proms)
-            for (let r of rs) {
-                if (r.err()) continue
-                if (state.kind && r.body.kind != state.kind) continue
-                setState(produce(s => s.records.unshift(r.body)))
-            }
-
-            // let data = new FormData()
-            // data.set('record', el.files[0])
-            //
-            // a.api_projects_records_photo_post()
-            //
-            // httpx({
-            //     url: `/api/projects/${P.project.id}/records/`,
-            //     method: 'POST',
-            //     data,
-            //     onLoad(x) {
-            //         if (x.status != 200) return
-            //         nav('records/')
-            //     },
-            // })
+            upload_files(el.files)
         }
         el.click()
     }
@@ -143,7 +136,9 @@ export const RecordPicker: Component<Rpr> = P => {
             <RecordPickerInner
                 on_add={add_record}
                 on_search={tag => setState('tag', tag)}
+                on_drop={upload_files}
                 records={state.records}
+                loading={state.loading}
                 force_kind={P.kind}
                 active_kind={state.kind || null}
                 selected_id={null}
@@ -166,6 +161,7 @@ type RecordPickerProps = {
     active_kind: a.RecordKind | null
     force_kind?: a.RecordKind
     page: number
+    loading: boolean
     selected_id: number | null
     get_media_url: (record: a.Record) => string
     on_search: (value: string) => void
@@ -174,6 +170,7 @@ type RecordPickerProps = {
     on_page_change: (page: number) => void
     on_add: () => void
     on_close: () => void
+    on_drop(files: FileList): void
 }
 
 const PAGE_SIZE = 32
@@ -209,6 +206,13 @@ const RecordPickerInner: Component<RecordPickerProps> = P => {
             role='dialog'
             aria-modal='true'
             aria-label='انتخاب فایل'
+            classList={{ loading: P.loading }}
+            onDrop={e => {
+                e.preventDefault()
+                if (!e.dataTransfer) return
+                const files = e.dataTransfer.files
+                P.on_drop(files)
+            }}
         >
             <header class='rp-header'>
                 <h2 class='rp-title'>انتخاب فایل</h2>
@@ -250,6 +254,9 @@ const RecordPickerInner: Component<RecordPickerProps> = P => {
             </div>
 
             <main class='rp-body'>
+                <Show when={P.loading}>
+                    <span class='loading-msg'>در حال بارگزاری فایل ها</span>
+                </Show>
                 <Show
                     when={P.records.length > 0}
                     fallback={<p class='rp-empty'>موردی پیدا نشد</p>}

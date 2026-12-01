@@ -136,7 +136,8 @@ impl RecordPath {
 
     pub fn as_url(&self) -> String {
         let mut url = String::from(MediaConfig::RECORD_URL);
-        url.push_str(&format!("{:04x}", self.project));
+        url.push_str(&self.project.to_string());
+        url.push('/');
         url.push_str(&self.salt[..2]);
         url.push('/');
 

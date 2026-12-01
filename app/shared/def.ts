@@ -1,17 +1,22 @@
 import * as a from 'abi'
 
-export const DEFAULT_BLOCKS: { [T in a.BlogData as T['kind']]: T } = {
+export const DEFAULT_BLOCKS: { [T in a.ContentBlock as T['kind']]: T } = {
+    i_frame: {
+        kind: 'i_frame',
+        align: a.CONTENT_ALIGN_DEF,
+        src: ''
+    },
     check_list: {
         kind: 'check_list',
-        dir: a.BLOG_DIRECTION_DEF,
-        align: a.BLOG_ALIGN_DEF,
+        dir: a.CONTENT_DIRECTION_DEF,
+        align: a.CONTENT_ALIGN_DEF,
         ordered: true,
         items: [],
     },
     list: {
         kind: 'list',
-        dir: a.BLOG_DIRECTION_DEF,
-        align: a.BLOG_ALIGN_DEF,
+        dir: a.CONTENT_DIRECTION_DEF,
+        align: a.CONTENT_ALIGN_DEF,
         ordered: true,
         items: [],
     },

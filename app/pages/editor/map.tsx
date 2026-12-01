@@ -10,7 +10,7 @@ import './style/map.scss'
 import * as a from 'abi'
 import { DEFAULT_BLOCKS } from 'shared/def'
 
-type BlogMap = Extract<a.BlogData, { kind: 'map' }>
+type BlogMap = Extract<a.ContentBlock, { kind: 'map' }>
 
 type Props = {
     idx: number

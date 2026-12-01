@@ -8,7 +8,7 @@ import './style/video.scss'
 
 import * as a from 'abi'
 import { DEFAULT_BLOCKS } from 'shared/def'
-type BlogVideo = Extract<a.BlogData, { kind: 'video' }>
+type BlogVideo = Extract<a.ContentBlock, { kind: 'video' }>
 
 type Props = {
     idx: number
