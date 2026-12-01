@@ -63,6 +63,7 @@ export default {
     //     returned: 'برگشت خورده',
     // },
     NEST_ERROR: {
+        subscription_expired: 'اشتراک شما به اتمام رسیده',
         bad_national_id: 'کد ملی اشتباه!',
         bad_postal_code: 'کد پستی اشتباه!',
         conflict: 'مشکل سرور',

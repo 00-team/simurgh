@@ -26,7 +26,7 @@ impl Config {
         b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
     pub const CODE_ABC: &[u8] = b"0123456789";
     pub const SLUG_ABC: &[u8] =
-        b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
+        b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
 
     pub fn create_dirs() -> std::io::Result<()> {
         MediaConfig::create_dirs()?;

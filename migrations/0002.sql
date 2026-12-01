@@ -105,7 +105,8 @@ update projects set
     blog_count = (select count(*) from blogs where project = projects.id),
     blog_tag_count = (select count(*) from blog_tags where project = projects.id),
     blog_category_count = (select count(*) from blog_categories where project = projects.id),
-    record_count = (select count(*) from records where project = projects.id)
+    record_count = (select count(*) from records where project = projects.id),
+    storage = COALESCE((select SUM(size) from records where project = projects.id), 0)
 ;
 
 --- projects triggers
