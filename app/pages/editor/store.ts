@@ -1,5 +1,5 @@
 // import { createEffect, createRoot } from 'solid-js'
-import { createStore } from 'solid-js/store'
+import { createStore, produce } from 'solid-js/store'
 
 import * as a from 'abi'
 
@@ -36,6 +36,23 @@ export const [store, setStore] = createStore<Store>({
         return this.block.groups[this.tg]
     },
 })
+
+export function make_set_attr<B extends a.ContentBlock>(idx: number) {
+    // type B = Extract<a.ContentBlock, { kind: K }>
+    return function(cb: (b: B) => Partial<Omit<B, 'kind'>>) {
+        setStore(
+            produce(s => {
+                let b = s.data[idx] as B
+                if (!b) return
+                let v = cb(b)
+                for (let [k, vv] of Object.entries<any>(v)) {
+                    // @ts-ignore
+                    s.data[idx][k] = vv
+                }
+            })
+        )
+    }
+}
 
 export function unwrap_rec<T>(value: T): T {
     if (typeof value == 'object') {

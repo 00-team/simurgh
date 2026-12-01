@@ -21,7 +21,7 @@ import {
     UnderlineIcon,
 } from 'icons'
 import { createStore, produce } from 'solid-js/store'
-import { setStore, store, unwrap_rec } from './store'
+import { make_set_attr, setStore, store, unwrap_rec } from './store'
 import './style/text.scss'
 
 import * as a from 'abi'
@@ -39,7 +39,9 @@ const BLOG_TEXT_GROUP_DEF: a.ContentTextGroup = {
     content: [],
 }
 
-function group_data(span: HTMLSpanElement): Omit<a.ContentTextGroup, 'content'> {
+function group_data(
+    span: HTMLSpanElement
+): Omit<a.ContentTextGroup, 'content'> {
     return {
         style: {
             color: span.style.color,
@@ -358,7 +360,10 @@ const Actions: Component<ActionsProps> = P => {
         setStore(
             produce(s => {
                 let g = (s.data[P.idx] as BlogText).groups[P.ag]
-                g.style = { ...g.style, ...v }
+                for (let [k, sv] of Object.entries(v)) {
+                    // @ts-ignore
+                    g.style[k] = sv
+                }
             })
         )
     }
@@ -376,24 +381,14 @@ const Actions: Component<ActionsProps> = P => {
         )
     }
 
-    function set_attr(
-        cb: (b: BlogText) => Partial<Omit<BlogText, 'kind' | 'groups'>>
-    ) {
-        setStore(
-            produce(s => {
-                let b = s.data[P.idx] as BlogText
-                let v = cb(b)
-                s.data[P.idx] = { ...b, ...v }
-            })
-        )
-    }
+    const set_attr = make_set_attr<Props['block']>(P.idx)
 
     return (
         <div class='text-actions'>
             <div class='actions-row'>
                 <div
                     class='actions-wrapper '
-                    classList={{ disable: !state.spliter }}
+                    // classList={{ disable: !state.spliter }}
                 >
                     <button
                         class='action icon title_small flex active'
@@ -444,10 +439,7 @@ const Actions: Component<ActionsProps> = P => {
                 </div>
             </div>
 
-            <Show
-                when={P.group && !state.spliter}
-                fallback={<DefaultActions />}
-            >
+            <Show when={P.group} fallback={<DefaultActions />}>
                 <div class='actions-row'>
                     <div class='actions-wrapper no-overflow'>
                         <ColorButton

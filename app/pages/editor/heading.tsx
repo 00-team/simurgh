@@ -1,7 +1,7 @@
 import { Component, JSX } from 'solid-js'
 import { PilcrowLeftIcon, PilcrowRightIcon } from 'icons'
 import { produce } from 'solid-js/store'
-import { setStore } from './store'
+import { make_set_attr, setStore } from './store'
 import './style/heading.scss'
 
 import * as a from 'abi'
@@ -23,15 +23,7 @@ type Props = {
     block: BlogHeading
 }
 export const EditorHeadingBlock: Component<Props> = P => {
-    function set_attr(cb: (b: BlogHeading) => Partial<BlogHeading>) {
-        setStore(
-            produce(s => {
-                let b = s.data[P.idx] as BlogHeading
-                let v = cb(b)
-                s.data[P.idx] = { ...b, ...v }
-            })
-        )
-    }
+    const set_attr = make_set_attr<Props['block']>(P.idx)
 
     const HEADING: Component<{ children: JSX.Element }>[] = [
         P => <h1 class='section_title'>{P.children}</h1>,

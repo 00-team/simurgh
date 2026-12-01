@@ -1,12 +1,4 @@
-import {
-    AudioIcon,
-    HeadingIcon,
-    ImageIcon,
-    LineIcon,
-    MapIcon,
-    TextIcon,
-    VideoIcon,
-} from 'icons'
+import { HeadingIcon, ImageIcon, LineIcon, MapIcon, TextIcon } from 'icons'
 
 import { Component, JSXElement } from 'solid-js'
 import { produce } from 'solid-js/store'
@@ -33,21 +25,21 @@ export const EditorEmptyBlock: Component<Props> = P => {
     }
 
     const BLOCKS: {
-        [k in Exclude<a.ContentBlock['kind'], 'empty'>]: {
-            Component: () => JSXElement
+        [k in Exclude<a.ContentBlock['kind'], 'empty'>]?: {
+            Icon: () => JSXElement
             label: string
         }
     } = {
-        i_frame: { Component: () => 'todo', label: 'امبد' },
-        check_list: { Component: () => 'todo', label: 'چک لیست' },
-        list: { Component: () => 'todo', label: 'لیست' },
-        heading: { Component: HeadingIcon, label: 'عنوان' },
-        text: { Component: TextIcon, label: 'متن' },
-        image: { Component: ImageIcon, label: 'عکس' },
-        audio: { Component: AudioIcon, label: 'صوت' },
-        video: { Component: VideoIcon, label: 'ویدیو' },
-        map: { Component: MapIcon, label: 'نقشه' },
-        break: { Component: LineIcon, label: 'خط افقی' },
+        // i_frame: { Icon: () => 'todo', label: 'امبد' },
+        // check_list: { Icon: () => 'todo', label: 'چک لیست' },
+        // list: { Icon: () => 'todo', label: 'لیست' },
+        heading: { Icon: HeadingIcon, label: 'عنوان' },
+        text: { Icon: TextIcon, label: 'متن' },
+        image: { Icon: ImageIcon, label: 'عکس' },
+        // audio: { Icon: AudioIcon, label: 'صوت' },
+        // video: { Icon: VideoIcon, label: 'ویدیو' },
+        map: { Icon: MapIcon, label: 'نقشه' },
+        break: { Icon: LineIcon, label: 'خط افقی' },
     }
 
     return (
@@ -60,7 +52,7 @@ export const EditorEmptyBlock: Component<Props> = P => {
                             class='cta title_smaller'
                             onClick={() => update(k as a.ContentBlock['kind'])}
                         >
-                            <V.Component />
+                            <V.Icon />
                             {V.label}
                         </button>
                     ))}
@@ -73,7 +65,7 @@ export const EditorEmptyBlock: Component<Props> = P => {
                             class='cta title_smaller'
                             onClick={() => update(k as a.ContentBlock['kind'])}
                         >
-                            <V.Component />
+                            <V.Icon />
                             {V.label}
                         </button>
                     ))}
@@ -86,7 +78,7 @@ export const EditorEmptyBlock: Component<Props> = P => {
                             class='cta title_smaller'
                             onClick={() => update(k as a.ContentBlock['kind'])}
                         >
-                            <V.Component />
+                            <V.Icon />
                             {V.label}
                         </button>
                     ))}
