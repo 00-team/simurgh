@@ -66,28 +66,28 @@ impl std::fmt::Display for ContentDirection {
     }
 }
 
-#[derive(Debug, Default, Clone)]
-#[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum FlexDirection {
-    #[default]
-    Row,
-    RowReverse,
-    Column,
-    ColumnReverse,
-}
-
-impl std::fmt::Display for FlexDirection {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let out = match self {
-            FlexDirection::Row => "row",
-            FlexDirection::RowReverse => "row-reverse",
-            FlexDirection::Column => "column",
-            FlexDirection::ColumnReverse => "column-reverse",
-        };
-        f.write_str(out)
-    }
-}
+// #[derive(Debug, Default, Clone)]
+// #[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+// #[serde(rename_all = "snake_case")]
+// pub enum FlexDirection {
+//     #[default]
+//     Row,
+//     RowReverse,
+//     Column,
+//     ColumnReverse,
+// }
+//
+// impl std::fmt::Display for FlexDirection {
+//     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+//         let out = match self {
+//             FlexDirection::Row => "row",
+//             FlexDirection::RowReverse => "row-reverse",
+//             FlexDirection::Column => "column",
+//             FlexDirection::ColumnReverse => "column-reverse",
+//         };
+//         f.write_str(out)
+//     }
+// }
 
 #[derive(Debug, Default, Clone)]
 #[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]

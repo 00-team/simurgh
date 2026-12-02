@@ -109,7 +109,7 @@ async fn r_update(
 }
 
 #[utoipa::path(post, responses((status = 200)))]
-/// Task Update Usage
+/// Task Rerender All
 #[post("/task-rerender-all/")]
 async fn r_task_rerender_all(_: Admin, db: Data<SimurghDb>) -> Horp {
     let blogs = sqlx::query_as! {Blog, "select * from blogs"}

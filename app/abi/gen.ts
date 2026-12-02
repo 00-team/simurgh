@@ -171,6 +171,37 @@ export async function api_admin_projects_post (body: AdminProjectAddBody, overri
 
 }
 /**
+Task Update Usage
+
+*/
+export async function api_admin_projects_task_rerender_all_post (override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+    
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/admin/projects/task-rerender-all/`,
+        method: 'POST',
+        params: {  },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: void 0 as void,
+        ok(): this is ud.Ok<void> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<void>
+
+}
+/**
 Update
 
 */
@@ -230,6 +261,37 @@ export async function api_admin_records_task_update_usage_post (override: Partia
             return !this.ok()
         },
     } as ud.Result<void>
+
+}
+/**
+List
+
+*/
+export async function api_admin_users_list (params: {page:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((User[]))>> {
+    let { page } = params;
+    let data = void 0;
+    let ovh = override.headers || {};
+    delete override.headers;
+    let [r, p] = await ud.httpx({
+        url: `/api/admin/users/`,
+        method: 'GET',
+        params: { page },
+        headers: {  ...ovh },
+        data,
+        ...override
+    })
+
+    return {
+        r: r.clone(), p,
+        status: r.status,
+        body: await r.json(),
+        ok(): this is ud.Ok<((User[]))> {
+            return this.status == 200
+        },
+        err(): this is ud.Err {
+            return !this.ok()
+        },
+    } as ud.Result<((User[]))>
 
 }
 /**

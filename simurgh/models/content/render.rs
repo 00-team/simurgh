@@ -57,6 +57,7 @@ pub fn content_render(data: &[ContentBlock], lvl: u32) -> String {
                 div {
                     style: "text-align: {align}",
                     iframe {
+                        class: "map",
                         frameborder: "0",
                         title: "Map",
                         src: r"{src}"
@@ -91,6 +92,7 @@ pub fn content_render(data: &[ContentBlock], lvl: u32) -> String {
 
             rsx! {
                 div {
+                    class: "layout-flex",
                     style: "display: flex;
                            flex-wrap: {flex_wrap};
                            flex-direction: {flex_direction};

@@ -1,8 +1,7 @@
-import { For, type Component } from 'solid-js'
+import { createSignal, For, type Component } from 'solid-js'
 import * as a from 'abi'
 import './style/flex.scss'
-import { EDITOR_BLOCKS, EditorBlockProps } from '.'
-import { DEFAULT_BLOCKS } from 'shared'
+import { EditorBlock, EditorBlockProps } from '.'
 
 type BlogLayoutFlex = Extract<a.ContentBlock, { kind: 'layout_flex' }>
 
@@ -61,6 +60,8 @@ const FLEX_FIELDS: FlexField[] = [
 export const EditorLayFlexBlock: Component<
     EditorBlockProps<BlogLayoutFlex>
 > = P => {
+    const [active, setActive] = createSignal(0)
+
     const to_fa = (n: number) => n.toLocaleString('fa-IR')
 
     const on_gap_change = (e: Event & { currentTarget: HTMLInputElement }) => {
@@ -71,6 +72,12 @@ export const EditorLayFlexBlock: Component<
         e: KeyboardEvent & { currentTarget: HTMLInputElement }
     ) => {
         if (e.key === 'Enter') e.currentTarget.blur()
+    }
+
+    function new_child() {
+        P.update(b => {
+            b.children.push({ kind: 'empty' })
+        })
     }
 
     return (
@@ -162,16 +169,10 @@ export const EditorLayFlexBlock: Component<
 
             <div class='lay-flex-children-head'>
                 <div class='lay-flex-label'>
-                    <span>فرزندان</span>
+                    <span style={{ 'margin-left': '1rem' }}>فرزندان</span>
 
-                    <button
-                        onClick={() =>
-                            P.update(b => {
-                                b.children.push({ kind: 'empty' })
-                            })
-                        }
-                    >
-                        new
+                    <button class='lay-flex-seg-btn' onClick={new_child}>
+                        بلاک جدید
                     </button>
                 </div>
                 <span class='lay-flex-count'>
@@ -189,28 +190,45 @@ export const EditorLayFlexBlock: Component<
                     gap: P.block.gap,
                 }}
             >
-                <For
-                    each={P.block.children}
-                    fallback={<button class='lay-flex-empty'>بلاک جدید</button>}
-                >
+                <For each={P.block.children}>
                     {
-                        (child, i) =>
-                            EDITOR_BLOCKS[child.kind]({
-                                block: child as never,
-                                update(cb) {
+                        (child, i) => (
+                            <EditorBlock
+                                last={i() == P.block.children.length - 1}
+                                level={P.level + 1}
+                                block={child}
+                                remove={() => {
+                                    P.update(b => {
+                                        b.children.splice(i(), 1)
+                                    })
+                                }}
+                                move={dir => {
+                                    P.update(b => {
+                                        let [bc] = b.children.splice(i(), 1)
+                                        let ndx = i() + dir
+                                        b.children.splice(ndx, 0, bc)
+                                        setActive(ndx)
+                                        P.make_active()
+                                    })
+                                }}
+                                update={cb => {
                                     P.update(b => {
                                         cb(b.children[i()] as any)
                                     })
-                                },
-                                active: P.active,
-                                make_active: P.make_active,
-                                full_edit(new_child) {
+                                }}
+                                active={P.active && active() == i()}
+                                make_active={() => {
+                                    if (active() != i()) setActive(i())
+                                    P.make_active()
+                                }}
+                                full_edit={new_child => {
                                     P.update(b => {
                                         b.children[i()] = new_child
                                     })
-                                },
-                                idx: i(),
-                            })
+                                }}
+                                idx={i()}
+                            />
+                        )
 
                         /*                  <div class='lay-flex-child'> 
                                                 render the child block here 
@@ -223,6 +241,16 @@ export const EditorLayFlexBlock: Component<
                                             </div> */
                     }
                 </For>
+
+                <button
+                    style={{
+                        width: '100%',
+                    }}
+                    class='lay-flex-seg-btn'
+                    onClick={new_child}
+                >
+                    بلاک جدید
+                </button>
             </div>
         </div>
     )

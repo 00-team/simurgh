@@ -30,39 +30,26 @@ import * as a from 'abi'
 import { EditorIframeBlock } from './iframe'
 import { EditorLayFlexBlock } from './flex'
 
-type Store = {
-    // blog: a.Blog
-    data: a.ContentBlock[]
-    og_data: a.ContentBlock[]
-    blog_id: number
-    pid: number
-    active: number
-    // block: a.ContentBlock | undefined
-    // tg: number // text group active index
-    // tgroup: a.ContentTextGroup | undefined
-    show_groups: boolean
-    show_raw: boolean
-}
-const [store, setStore] = createStore<Store>({
-    // blog: { ...a.BLOG_DEF },
-    data: [],
-    og_data: [],
-    blog_id: 0,
-    pid: 0,
-    active: -1,
-    // tg: -1,
-    show_groups: false,
-    show_raw: false,
-    // get block() {
-    //     return this.data[this.active]
-    // },
-    // get tgroup() {
-    //     if (!this.block || this.block.kind != 'text') return
-    //     return this.block.groups[this.tg]
-    // },
-})
-
 export default () => {
+    type Store = {
+        data: a.ContentBlock[]
+        og_data: a.ContentBlock[]
+        blog_id: number
+        pid: number
+        active: number
+        show_groups: boolean
+        show_raw: boolean
+    }
+    const [store, setStore] = createStore<Store>({
+        data: [],
+        og_data: [],
+        blog_id: 0,
+        pid: 0,
+        active: -1,
+        show_groups: false,
+        show_raw: false,
+    })
+
     const nav = useNavigate()
     const params = useParams()
     const pidm = createMemo(() => Number(params.pid))
@@ -266,9 +253,11 @@ export default () => {
                                 </button>
                             </div>
                         </Show>
-                        {store.data.map((block, i, _) => (
+                        {store.data.map((block, i, a) => (
                             <>
                                 <EditorBlock
+                                    level={0}
+                                    last={i == a.length - 1}
                                     block={block}
                                     idx={i}
                                     active={store.active == i}
@@ -276,6 +265,22 @@ export default () => {
                                         if (store.active != i) {
                                             setStore({ active: i })
                                         }
+                                    }}
+                                    remove={() => {
+                                        setStore(
+                                            produce(s => {
+                                                s.data.splice(i, 1)
+                                            })
+                                        )
+                                    }}
+                                    move={dir => {
+                                        setStore(
+                                            produce(s => {
+                                                let [b] = s.data.splice(i, 1)
+                                                s.data.splice(i + dir, 0, b)
+                                                s.active = i + dir
+                                            })
+                                        )
                                     }}
                                     full_edit={v =>
                                         setStore(
@@ -309,6 +314,10 @@ export type EditorBlockProps<T extends a.ContentBlock> = {
     full_edit(block: a.ContentBlock): void
     block: T
     active: boolean
+    last: boolean
+    remove(): void
+    move(dir: number): void
+    level: number
 }
 
 export const EDITOR_BLOCKS: {
@@ -316,8 +325,8 @@ export const EDITOR_BLOCKS: {
 } = {
     iframe: EditorIframeBlock,
     layout_flex: EditorLayFlexBlock,
-    check_list: () => 'todo',
-    list: () => 'todo',
+    check_list: () => 'checklist todo',
+    list: () => 'list todo',
     heading: EditorHeadingBlock,
     text: EditorTextBlock,
     image: EditorImageBlock,
@@ -333,12 +342,12 @@ export const EDITOR_BLOCKS: {
     map: EditorMapBlock,
 }
 
-const EditorBlock: Component<EditorBlockProps<a.ContentBlock>> = P => {
+export const EditorBlock: Component<EditorBlockProps<a.ContentBlock>> = P => {
     return (
         <div
             class='block'
             classList={{
-                last: P.idx == store.data.length - 1,
+                last: P.last,
                 active: P.active,
             }}
             onMouseDown={P.make_active}
@@ -356,13 +365,7 @@ const EditorBlock: Component<EditorBlockProps<a.ContentBlock>> = P => {
                     onClick={e => {
                         e.stopPropagation()
                         e.preventDefault()
-                        setStore(
-                            produce(s => {
-                                let [b] = s.data.splice(P.idx, 1)
-                                s.data.splice(P.idx - 1, 0, b)
-                                s.active = P.idx - 1
-                            })
-                        )
+                        P.move(-1)
                     }}
                 >
                     <ChevronUpIcon />
@@ -374,13 +377,8 @@ const EditorBlock: Component<EditorBlockProps<a.ContentBlock>> = P => {
                             show: true,
                             content: 'از حذف کردن بلاک مطمعنید؟',
                             Icon: TrashIcon,
-                            onSubmit: () => {
-                                setStore(
-                                    produce(s => {
-                                        s.data.splice(P.idx, 1)
-                                    })
-                                )
-                            },
+                            onSubmit: P.remove,
+
                             title: 'حذف بلاک',
                             type: 'error',
                         })
@@ -390,17 +388,11 @@ const EditorBlock: Component<EditorBlockProps<a.ContentBlock>> = P => {
                 </button>
                 <button
                     class='block-action icon'
-                    disabled={P.idx == store.data.length - 1}
+                    disabled={P.last}
                     onClick={e => {
                         e.preventDefault()
                         e.stopPropagation()
-                        setStore(
-                            produce(s => {
-                                let [b] = s.data.splice(P.idx, 1)
-                                s.data.splice(P.idx + 1, 0, b)
-                                s.active = P.idx + 1
-                            })
-                        )
+                        P.move(+1)
                     }}
                 >
                     <ChevronDownIcon />

@@ -108,9 +108,11 @@
                     background-color: var(--thirty-percent);
                     padding: 0.5em 2em;
                     box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
-                    background-image: linear-gradient(304deg,
-                            var(--bg-color),
-                            transparent 50%);
+                    background-image: linear-gradient(
+                        304deg,
+                        var(--bg-color),
+                        transparent 50%
+                    );
 
                     position: relative;
                     isolation: isolate;
@@ -196,9 +198,12 @@
                 &.add-block {
                     border-radius: 1rem;
                     background-color: var(--thirty-percent);
-                    box-shadow: color-mix(in srgb,
+                    box-shadow: color-mix(
+                            in srgb,
                             var(--accent-color) 30%,
-                            transparent) 0px 5px 15px;
+                            transparent
+                        )
+                        0px 5px 15px;
 
                     .add-cta {
                         padding: 0.7em 2em;
@@ -236,6 +241,7 @@
                 width: 100%;
                 display: flex;
                 align-items: center;
+                direction: ltr;
 
                 min-height: 200px;
 
@@ -261,9 +267,11 @@
                         }
 
                         &.delete {
-                            background-color: color-mix(in srgb,
-                                    var(--alert-error) 80%,
-                                    white);
+                            background-color: color-mix(
+                                in srgb,
+                                var(--alert-error) 80%,
+                                white
+                            );
                             box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
                         }
 
