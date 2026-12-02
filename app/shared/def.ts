@@ -1,10 +1,21 @@
 import * as a from 'abi'
 
 export const DEFAULT_BLOCKS: { [T in a.ContentBlock as T['kind']]: T } = {
-    i_frame: {
-        kind: 'i_frame',
+    iframe: {
+        kind: 'iframe',
+        allow_fullscreen: true,
+        title: '',
         align: a.CONTENT_ALIGN_DEF,
-        src: ''
+        src: '',
+    },
+    layout_flex: {
+        flex_direction: 'row',
+        flex_wrap: 'wrap',
+        gap: '1rem',
+        kind: 'layout_flex',
+        align_items: 'unset',
+        children: [],
+        justify_content: 'unset',
     },
     check_list: {
         kind: 'check_list',

@@ -1,199 +1,199 @@
-import { addAlert } from 'comps'
-import { AudioIcon, XIcon } from 'icons'
+import { Component, createSignal, Show } from 'solid-js'
 
-import { Component, Show } from 'solid-js'
-import { produce } from 'solid-js/store'
-import { setStore, store } from './store'
+import './style/audio.scss'
 
 import * as a from 'abi'
 
-import './style/audio.scss'
-import { DEFAULT_BLOCKS } from 'shared/def'
+import { createEffect } from 'solid-js'
+import { make_set_attr } from './store'
+import { createStore } from 'solid-js/store'
+import { record_url } from 'shared'
+import { RecordPicker } from 'comps/record-picker'
 
 type BlogAudio = Extract<a.ContentBlock, { kind: 'audio' }>
+
+type InnerProps = {
+    block: BlogAudio
+    on_change: (patch: Partial<BlogAudio>) => void
+    on_pick_file: () => void
+}
 
 type Props = {
     idx: number
     block: BlogAudio
 }
+
+type AlignOption = { value: a.ContentAlign; label: string }
+
+const ALIGN_OPTIONS: AlignOption[] = [
+    { value: 'left', label: 'چپ' },
+    { value: 'center', label: 'وسط' },
+    { value: 'right', label: 'راست' },
+]
+
+const LABEL_ALIGN = 'چینش'
+
+const LABEL_URL = 'نشانی صوت'
+const LABEL_PICK_FILE = 'انتخاب فایل'
+const LABEL_DETACH = 'جدا کردن فایل'
+const LABEL_RECORD = 'فایل بارگذاری‌شده'
+const TEXT_EMPTY = 'هنوز صوتی انتخاب نشده'
+const TEXT_FAILED = 'صوت بارگذاری نشد'
+
+const HINT_URL_LOCKED = 'برای ویرایش نشانی، ابتدا فایل را جدا کنید'
+const PLACEHOLDER_URL = 'https://'
+
 export const EditorAudioBlock: Component<Props> = P => {
+    type State = {
+        picking: boolean
+    }
+    const [state, setState] = createStore<State>({
+        picking: false,
+    })
+
+    const set_attr = make_set_attr<Props['block']>(P.idx)
+
     return (
-        <div class='block-audio'>
-            <Show when={P.block.url} fallback={<AudioUploader {...P} />}>
-                <audio draggable={false} src={P.block.url} controls />
-                <button
-                    class='styled icon remove'
-                    onClick={() => {
-                        setStore(
-                            produce(s => {
-                                s.data[P.idx] = { ...DEFAULT_BLOCKS.audio }
-                            })
-                        )
-                    }}
-                >
-                    <XIcon />
-                </button>
-            </Show>
-        </div>
+        <>
+            <RecordPicker
+                kind='audio'
+                open={state.picking}
+                onSelect={r => {
+                    setState('picking', false)
+                    if (!r) return
+                    set_attr(_ => ({ url: record_url(r), record_id: r.id }))
+                }}
+            />
+            <EditorAudioBlockInner
+                block={P.block}
+                on_change={b => set_attr(() => b)}
+                on_pick_file={() => setState('picking', true)}
+            />
+        </>
     )
 }
 
-const AudioUploader: Component<Props> = P => {
-    function upload_audio(
-        e: Event & {
-            currentTarget: HTMLInputElement
-            target: HTMLInputElement
-        }
-    ) {
-        if (!e.target.files || !e.target.files[0]) return
+const EditorAudioBlockInner: Component<InnerProps> = P => {
+    const [is_failed, set_is_failed] = createSignal(false)
 
-        if (!e.target.files[0].type.startsWith('audio/'))
-            return addAlert({
-                type: 'error',
-                subject: 'نوع فایل',
-                content: 'نوع فایل به صورت صوت باشد!',
-                timeout: 5,
-            })
-        if (e.target.files[0].size > 209715200) {
-            addAlert({
-                type: 'error',
-                subject: 'حجم فایل',
-                content:
-                    'حجم فایل مورد نظر بیشتر از حد مجاز است\nحداکثر حجم مجاز 200 مگابایت می باشد',
-                timeout: 5,
-            })
-            return
-        }
+    createEffect(() => {
+        void P.block.url
+        set_is_failed(false)
+    })
 
-        let usage: a.RecordUsage = { kind: 'blog', id: store.blog.id }
-        let data = new FormData()
-        data.set(
-            'record',
-            e.target.files[0],
-            store.blog.title || store.blog.slug
-        )
-        data.set(
-            'usage',
-            new Blob([JSON.stringify(usage)], {
-                type: 'application/json',
-            })
-        )
-        httpx({
-            url: `/api/projects/${store.blog.project}/records/`,
-            method: 'POST',
-            data,
-            onLoad(x) {
-                if (x.status != 200) return
-                let r: a.Record = x.response
-                setStore(
-                    produce(s => {
-                        let b = s.data[P.idx] as BlogAudio
-                        b.record_id = r.id
-                        b.url = `/simurgh-record/r-${r.id}-${r.salt}`
-                    })
-                )
-            },
-        })
+    const has_record = () => P.block.record_id != null
+    const has_url = () => P.block.url.trim().length > 0
+
+    const record_label = () => {
+        const id = P.block.record_id
+        return id == null
+            ? ''
+            : id.toLocaleString('fa-IR', { useGrouping: false })
     }
 
+    const patch = (next: Partial<BlogAudio>) => P.on_change(next)
+
+    // const on_alt_input = (
+    //     e: InputEvent & { currentTarget: HTMLInputElement }
+    // ) => {
+    //     patch({ alt: e.currentTarget.value })
+    // }
+
+    const on_url_input = (
+        e: InputEvent & { currentTarget: HTMLInputElement }
+    ) => {
+        patch({ url: e.currentTarget.value, record_id: null })
+    }
+
+    const detach_record = () => patch({ record_id: null })
+
     return (
-        <div
-            id='uploadArea'
-            class='upload-area'
-            ondragover={e => e.preventDefault()}
-            ondrop={e => {
-                e.preventDefault()
-                if (!e.dataTransfer) return
-                const files = e.dataTransfer.files
-
-                Array.from(files).forEach(file => {
-                    if (!file.type.startsWith('audio/'))
-                        return addAlert({
-                            type: 'error',
-                            subject: 'نوع فایل',
-                            content: 'نوع فایل به صورت صوت باشد!',
-                            timeout: 5,
-                        })
-
-                    const reader = new FileReader()
-
-                    reader.onload = () => {
-                        // Do something with the image data, e.g. display the image
-                        if (!files || !files[0]) return
-                        if (files[0].size > 209715200) {
-                            addAlert({
-                                type: 'error',
-                                subject: 'حجم فایل',
-                                content:
-                                    'حجم فایل مورد نظر بیشتر از حد مجاز است\nحداکثر حجم مجاز 200 مگابایت می باشد',
-                                timeout: 5,
-                            })
-                            return
-                        }
-
-                        let usage: a.RecordUsage = {
-                            kind: 'blog',
-                            id: store.blog.id,
-                        }
-                        let data = new FormData()
-                        data.set(
-                            'record',
-                            file,
-                            store.blog.title || store.blog.slug
-                        )
-                        data.set(
-                            'usage',
-                            new Blob([JSON.stringify(usage)], {
-                                type: 'application/json',
-                            })
-                        )
-
-                        httpx({
-                            url: `/api/projects/${store.blog.project}/records/`,
-                            method: 'POST',
-                            data,
-                            onLoad(x) {
-                                if (x.status != 200) return
-                                let r: a.Record = x.response
-                                setStore(
-                                    produce(s => {
-                                        let b = s.data[P.idx] as BlogAudio
-                                        b.record_id = r.id
-                                        b.url = `/simurgh-record/r-${r.id}-${r.salt}`
-                                    })
-                                )
-                            },
-                        })
+        <div class='editor-audio-block' dir='rtl'>
+            <div class='eab-preview' data-align={P.block.align}>
+                <Show
+                    when={has_url()}
+                    fallback={
+                        <span class='eab-preview-note'>{TEXT_EMPTY}</span>
                     }
-                    reader.readAsDataURL(file)
-                })
-            }}
-        >
-            <div class='upload-area__header'>
-                <h1 class='upload-area__title title'>فایل خود را اپلود کنید</h1>
-                <p class='upload-area__paragraph description'>
-                    فایل به صورت صوت باشد
-                </p>
+                >
+                    <Show
+                        when={!is_failed()}
+                        fallback={
+                            <span class='eab-preview-note'>{TEXT_FAILED}</span>
+                        }
+                    >
+                        <audio
+                            class='eab-preview-audio'
+                            src={P.block.url}
+                            controls
+                            onError={() => set_is_failed(true)}
+                        />
+                    </Show>
+                </Show>
             </div>
 
-            <label
-                id='dropZoon'
-                class='upload-area__drop-zoon drop-zoon'
-                for='img-input'
-            >
-                <div class='drop-zoon__icon icon'>
-                    <AudioIcon />
+            <div class='eab-left'>
+                <div class='eab-row'>
+                    <span class='eab-label'>{LABEL_ALIGN}</span>
+                    <div
+                        class='eab-align'
+                        role='group'
+                        aria-label={LABEL_ALIGN}
+                    >
+                        {ALIGN_OPTIONS.map(opt => (
+                            <button
+                                type='button'
+                                class='eab-align-btn'
+                                aria-pressed={P.block.align === opt.value}
+                                onClick={() => patch({ align: opt.value })}
+                            >
+                                {opt.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
-                <p class='drop-zoon__paragraph title_smaller'>
-                    فایل خود را اینجا بندازید یا کلیک کنید.
-                </p>
-                <input
-                    type='file'
-                    accept='.mp3,audio/*'
-                    id='img-input'
-                    onchange={e => upload_audio(e)}
-                />
-            </label>
+
+                <div class='eab-field'>
+                    <span class='eab-label'>{LABEL_URL}</span>
+                    <input
+                        class='eab-input'
+                        type='url'
+                        dir='ltr'
+                        placeholder={PLACEHOLDER_URL}
+                        value={P.block.url}
+                        disabled={has_record()}
+                        onInput={on_url_input}
+                    />
+                    <Show when={has_record()}>
+                        <span class='eab-hint'>{HINT_URL_LOCKED}</span>
+                    </Show>
+                </div>
+
+                <div class='eab-actions'>
+                    <button
+                        type='button'
+                        class='eab-btn eab-btn-primary'
+                        onClick={() => P.on_pick_file()}
+                    >
+                        {LABEL_PICK_FILE}
+                    </button>
+
+                    <Show when={has_record()}>
+                        <div class='eab-record'>
+                            <span class='eab-record-text'>
+                                {LABEL_RECORD} · {record_label()}
+                            </span>
+                            <button
+                                type='button'
+                                class='eab-btn'
+                                onClick={detach_record}
+                            >
+                                {LABEL_DETACH}
+                            </button>
+                        </div>
+                    </Show>
+                </div>
+            </div>
         </div>
     )
 }

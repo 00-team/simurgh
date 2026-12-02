@@ -5,7 +5,7 @@ import { createStore, produce } from 'solid-js/store'
 import { useParams } from '@solidjs/router'
 import { record_url } from 'shared'
 import { Fanel } from './fanel'
-import { addAlert } from './alert'
+import { record_input_files, record_upload_files } from 'shared/record'
 
 type Rpr = {
     open: boolean
@@ -68,39 +68,7 @@ export const RecordPicker: Component<Rpr> = P => {
     }
 
     async function upload_files(files: FileList) {
-        let proms = []
-        for (let f of files) {
-            if (f.type == 'image/svg+xml') continue
-
-            if (f.type.startsWith('image/')) {
-                proms.push(
-                    a.api_projects_records_photo_post(
-                        { pid: pidm() },
-                        { record: f }
-                    )
-                )
-
-                continue
-            }
-
-            addAlert({
-                type: 'error',
-                subject: 'این فایل ساپورتی نداره',
-                timeout: 7,
-                content: f.type,
-            })
-            break
-        }
-
-        if (proms.length == 0) {
-            addAlert({
-                type: 'error',
-                subject: 'این فایل ساپورتی نداره',
-                timeout: 7,
-                content: '',
-            })
-            return
-        }
+        let proms = record_upload_files(pidm(), files)
 
         setState({ loading: true })
 
@@ -113,28 +81,12 @@ export const RecordPicker: Component<Rpr> = P => {
         setState({ loading: false })
     }
 
-    function add_record() {
-        let el = document.createElement('input')
-        el.setAttribute('type', 'file')
-
-        let accept = 'image/*,video/mp4,audio/*'
-        if (P.kind == 'photo') accept = 'image/*'
-        else if (P.kind == 'video') accept = 'video/mp4'
-        else if (P.kind == 'audio') accept = 'audio/*'
-
-        el.setAttribute('accept', accept)
-        el.setAttribute('multiple', 'true')
-        el.onchange = () => {
-            if (!el.files) return
-            upload_files(el.files)
-        }
-        el.click()
-    }
-
     return (
         <Fanel shell onClose={() => P.onSelect(null)} open={P.open}>
             <RecordPickerInner
-                on_add={add_record}
+                on_add={() =>
+                    record_input_files(ff => upload_files(ff), P.kind)
+                }
                 on_search={tag => setState('tag', tag)}
                 on_drop={upload_files}
                 records={state.records}

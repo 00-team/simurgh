@@ -1,4 +1,12 @@
-import { HeadingIcon, ImageIcon, LineIcon, MapIcon, TextIcon } from 'icons'
+import {
+    AudioIcon,
+    HeadingIcon,
+    ImageIcon,
+    LineIcon,
+    MapIcon,
+    TextIcon,
+    VideoIcon,
+} from 'icons'
 
 import { Component, JSXElement } from 'solid-js'
 import { produce } from 'solid-js/store'
@@ -36,8 +44,8 @@ export const EditorEmptyBlock: Component<Props> = P => {
         heading: { Icon: HeadingIcon, label: 'عنوان' },
         text: { Icon: TextIcon, label: 'متن' },
         image: { Icon: ImageIcon, label: 'عکس' },
-        // audio: { Icon: AudioIcon, label: 'صوت' },
-        // video: { Icon: VideoIcon, label: 'ویدیو' },
+        audio: { Icon: AudioIcon, label: 'صوت' },
+        video: { Icon: VideoIcon, label: 'ویدیو' },
         map: { Icon: MapIcon, label: 'نقشه' },
         break: { Icon: LineIcon, label: 'خط افقی' },
     }

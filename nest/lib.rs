@@ -3,6 +3,6 @@ mod shared;
 
 pub mod utils;
 
-pub use shared::*;
 pub use error::*;
+pub use shared::*;
 pub use utils::sys_now;

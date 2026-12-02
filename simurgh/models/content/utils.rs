@@ -1,5 +1,5 @@
-use std::collections::HashSet;
 use super::ContentBlock;
+use std::collections::HashSet;
 
 pub fn content_usages(blocks: &[ContentBlock]) -> HashSet<i64> {
     let mut usages = HashSet::with_capacity(blocks.len());
@@ -19,7 +19,8 @@ pub fn content_usages(blocks: &[ContentBlock]) -> HashSet<i64> {
             | ContentBlock::Text { .. }
             | ContentBlock::List { .. }
             | ContentBlock::Heading { .. }
-            | ContentBlock::IFrame { .. }
+            | ContentBlock::Iframe { .. }
+            | ContentBlock::LayoutFlex { .. }
             | ContentBlock::CheckList { .. } => {}
         }
     }

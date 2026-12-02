@@ -28,7 +28,7 @@ import { createStore, produce } from 'solid-js/store'
 import './style/records.scss'
 import { record_url } from 'shared'
 import { ChevronRightIcon } from 'icons'
-import { addAlert } from 'comps'
+import { record_input_files, record_upload_files } from 'shared/record'
 
 export default () => {
     type State = {
@@ -115,38 +115,7 @@ export default () => {
     }
 
     async function upload_files(files: FileList) {
-        let proms = []
-        for (let f of files) {
-            if (f.type == 'image/svg+xml') continue
-
-            if (f.type.startsWith('image/')) {
-                proms.push(
-                    a.api_projects_records_photo_post(
-                        { pid: pidm() },
-                        { record: f }
-                    )
-                )
-
-                continue
-            }
-
-            addAlert({
-                type: 'error',
-                subject: 'این فایل ساپورتی نداره',
-                timeout: 7,
-                content: f.type,
-            })
-            break
-        }
-
-        if (proms.length == 0) {
-            addAlert({
-                type: 'error',
-                subject: 'این فایل ساپورتی نداره',
-                timeout: 7,
-            })
-            return
-        }
+        let proms = record_upload_files(pidm(), files)
 
         let rs = await Promise.all(proms)
         for (let r of rs) {
@@ -154,21 +123,6 @@ export default () => {
             if (state.kind && r.body.kind != state.kind) continue
             setState(produce(s => s.records.unshift(r.body)))
         }
-    }
-
-    function add_record() {
-        let el = document.createElement('input')
-        el.setAttribute('type', 'file')
-
-        let accept = 'image/*,video/mp4,audio/*'
-
-        el.setAttribute('accept', accept)
-        el.setAttribute('multiple', 'true')
-        el.onchange = () => {
-            if (!el.files) return
-            upload_files(el.files)
-        }
-        el.click()
     }
 
     return (
@@ -179,7 +133,7 @@ export default () => {
             page={state.page}
             on_kind={kind => setState({ kind, page: 0, tag: '' })}
             on_page={p => setState('page', p)}
-            on_add={add_record}
+            on_add={() => record_input_files(ff => upload_files(ff))}
             on_update={on_update}
             get_record_usages={async rid => {
                 let r = await a.api_projects_records_usages_get({

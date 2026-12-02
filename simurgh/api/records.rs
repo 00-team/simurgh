@@ -16,7 +16,7 @@ use crate::state::SimurghDb;
 #[openapi(
     tags((name = "api::records")),
     paths(
-        r_list, r_get, r_get_usages, r_update, r_photo_add, r_delete
+        r_list, r_get, r_get_usages, r_update, r_photo_add, r_delete,
     ),
     components(schemas(Record, RecordUpload, RecordUpdateBody, RecordUsage)),
     servers((url = "/projects/{pid}/records")),

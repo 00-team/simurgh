@@ -250,7 +250,7 @@ async fn r_set_data(
     }
 
     let now = nest::sys_now() as i64;
-    let html = content_render(&data);
+    let html = content_render(&data, 0);
     let data = JsonStr(data);
 
     let blog = sqlx::query_as! {

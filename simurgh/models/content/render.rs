@@ -4,7 +4,11 @@ use crate::models::content::{
     ContentBlock, ContentCheckListItem, ContentListItem, ContentTextGroup,
 };
 
-pub fn content_render(data: &[ContentBlock]) -> String {
+pub fn content_render(data: &[ContentBlock], lvl: u32) -> String {
+    if lvl > 5 {
+        return "to manny nested elements".to_string();
+    }
+
     let elements = data.iter().map(|b| match b {
         ContentBlock::Text { dir, align, groups } => {
             rsx! {
@@ -47,28 +51,63 @@ pub fn content_render(data: &[ContentBlock]) -> String {
         }
         ContentBlock::Break => rsx! { hr {} },
         ContentBlock::Empty => rsx!(),
-        ContentBlock::Map { latitude, longitude, align } => rsx! {
-            div {
-                style: "text-align: {align}",
-
-                iframe {
-                    frameborder: "0",
-                    src: "https://www.google.com/maps/embed/v1/place?q={latitude},{longitude}&key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8"
+        ContentBlock::Map { latitude, longitude, align } => {
+            let src = format!("https://www.google.com/maps/embed/v1/place?q={latitude},{longitude}&key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8");
+            rsx! {
+                div {
+                    style: "text-align: {align}",
+                    iframe {
+                        frameborder: "0",
+                        title: "Map",
+                        src: r"{src}"
+                    }
                 }
             }
         },
-        ContentBlock::IFrame { src, align } => rsx! {
-            div {
-                style: "text-align: {align}",
-                iframe { frameborder: "0", src: r"{src}" }
+        ContentBlock::Iframe { src, align, title, allow_fullscreen } => {
+            let mut allow = String::new();
+            let allow_fullscreen = *allow_fullscreen;
+            if allow_fullscreen {
+                allow.push_str("fullscreen ");
+            }
+
+            rsx! {
+                div {
+                    style: "text-align: {align}",
+                    iframe {
+                        frameborder: "0",
+                        title: "{title}",
+                        src: r"{src}",
+                        allow: "{allow}",
+                    }
+                }
             }
         },
-        ContentBlock::Audio { url, align, .. } => 
-        {
+        ContentBlock::LayoutFlex { 
+            flex_wrap, flex_direction,
+            align_items, justify_content, gap, children
+        } => {
+            let chs = content_render(&children, lvl+1);
+
+            rsx! {
+                div {
+                    style: "display: flex;
+                           flex-wrap: {flex_wrap};
+                           flex-direction: {flex_direction};
+                           align-items: {align_items};
+                           justify-content: {justify_content};
+                           gap: {gap};",
+
+                    r"{chs}"
+                }
+            }
+        }
+
+        ContentBlock::Audio { url, align, .. } => {
             if url.is_empty() {
                 return rsx!();
             }
-            
+
             rsx! {
                 div {
                     style: "text-align: {align}",

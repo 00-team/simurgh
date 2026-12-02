@@ -256,7 +256,8 @@ const EditorBlock: Component<EditorBlockProps> = P => {
     const BLOCKS: {
         [T in a.ContentBlock as T['kind']]: Component<{ idx: number; block: T }>
     } = {
-        i_frame: () => 'todo',
+        iframe: () => 'todo',
+        layout_flex: () => 'flex layout',
         check_list: () => 'todo',
         list: () => 'todo',
         heading: EditorHeadingBlock,

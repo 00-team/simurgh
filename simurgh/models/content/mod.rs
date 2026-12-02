@@ -43,27 +43,7 @@ impl ContentStyle {
             rule!("text-decoration", "underline");
         }
 
-        // let mut style =
-        //     vec![("font-size", Some(format!("{}px", self.font_size)))];
-        // style.push(("color", self.color.clone()));
-        // style.push(("font-family", self.font_family.clone()));
-        // if self.underline {
-        //     style.push(("text-decoration", Some("underline".to_string())));
-        // }
-
         style
-        // style
-        //     .iter()
-        //     .filter_map(|(k, v)| {
-        //         if let Some(v) = v
-        //             && !v.is_empty()
-        //         {
-        //             return Some(format!("{k}: {v}"));
-        //         }
-        //         None
-        //     })
-        //     .collect::<Vec<_>>()
-        //     .join(";")
     }
 }
 
@@ -81,6 +61,29 @@ impl std::fmt::Display for ContentDirection {
         let out = match self {
             ContentDirection::Ltr => "ltr",
             ContentDirection::Rtl => "rtl",
+        };
+        f.write_str(out)
+    }
+}
+
+#[derive(Debug, Default, Clone)]
+#[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FlexDirection {
+    #[default]
+    Row,
+    RowReverse,
+    Column,
+    ColumnReverse,
+}
+
+impl std::fmt::Display for FlexDirection {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let out = match self {
+            FlexDirection::Row => "row",
+            FlexDirection::RowReverse => "row-reverse",
+            FlexDirection::Column => "column",
+            FlexDirection::ColumnReverse => "column-reverse",
         };
         f.write_str(out)
     }
@@ -180,9 +183,20 @@ pub enum ContentBlock {
         align: ContentAlign,
         dir: ContentDirection,
     },
-    IFrame {
+    Iframe {
         align: ContentAlign,
         src: String,
+        title: String,
+        allow_fullscreen: bool,
+    },
+    LayoutFlex {
+        flex_wrap: String,
+        flex_direction: String,
+        align_items: String,
+        justify_content: String,
+        gap: String,
+        #[schema(no_recursion)]
+        children: Vec<Self>,
     },
     Break,
     #[default]
