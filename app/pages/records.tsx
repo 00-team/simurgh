@@ -556,7 +556,7 @@ function RecordsPage(props: RecordsPageProps) {
                     </ul>
                 </Show>
 
-                <div class='rec-footer'>{render_pagination()}</div>
+                {/* <div class='rec-footer'>{render_pagination()}</div> */}
             </div>
 
             <Show when={selected()}>

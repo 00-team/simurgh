@@ -17,7 +17,6 @@ use crate::utils::CutOff;
 #[openapi(
     tags((name = "api::blog-tags")),
     paths(r_list, r_add, r_get, r_update, r_delete),
-    components(schemas(BlogTag, BlogTagUpdateBody)),
     servers((url = "/projects/{pid}/blog-tags")),
     modifiers(&UpdatePaths)
 )]
@@ -85,7 +84,7 @@ async fn r_add(project: Project, db: Data<SimurghDb>) -> Jorp<BlogTag> {
 
 #[utoipa::path(
     get,
-    params(("pid" = i64, Path, example = 1), ("btid" = i64, Path, example = 1)),
+    params(("pid" = i64, Path), ("btid" = i64, Path)),
     responses((status = 200, body = BlogTag))
 )]
 /// Get

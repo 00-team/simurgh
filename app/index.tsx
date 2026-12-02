@@ -12,7 +12,7 @@ import Projects from 'pages/projects'
 const Project = lazy(() => import('pages/project'))
 const Records = lazy(() => import('pages/records'))
 const Categories = lazy(() => import('pages/categories'))
-const Tags = lazy(() => import('pages/tags'))
+const Tags = lazy(() => import('pages/tags2'))
 const Blog = lazy(() => import('pages/blog'))
 const Blogs = lazy(() => import('pages/blogs'))
 const Editor = lazy(() => import('pages/editor'))

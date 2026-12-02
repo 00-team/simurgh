@@ -171,7 +171,7 @@ export async function api_admin_projects_post (body: AdminProjectAddBody, overri
 
 }
 /**
-Task Update Usage
+Task Rerender All
 
 */
 export async function api_admin_projects_task_rerender_all_post (override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
