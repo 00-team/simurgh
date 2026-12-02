@@ -1,11 +1,10 @@
 import { Component, JSX } from 'solid-js'
 import { PilcrowLeftIcon, PilcrowRightIcon } from 'icons'
-import { produce } from 'solid-js/store'
-import { make_set_attr, setStore } from './store'
 import './style/heading.scss'
 
 import * as a from 'abi'
 import { LOCALE } from 'locale'
+import { EditorBlockProps } from '.'
 
 const HEADERS = [
     'عنوان',
@@ -18,13 +17,9 @@ const HEADERS = [
 
 type BlogHeading = Extract<a.ContentBlock, { kind: 'heading' }>
 
-type Props = {
-    idx: number
-    block: BlogHeading
-}
-export const EditorHeadingBlock: Component<Props> = P => {
-    const set_attr = make_set_attr<Props['block']>(P.idx)
-
+export const EditorHeadingBlock: Component<
+    EditorBlockProps<BlogHeading>
+> = P => {
     const HEADING: Component<{ children: JSX.Element }>[] = [
         P => <h1 class='section_title'>{P.children}</h1>,
         P => <h2 class='title_hero'>{P.children}</h2>,
@@ -42,7 +37,7 @@ export const EditorHeadingBlock: Component<Props> = P => {
                         <button
                             class='action title_smaller'
                             classList={{ active: P.block.level === i + 1 }}
-                            onClick={() => set_attr(_ => ({ level: i + 1 }))}
+                            onClick={() => P.update(b => (b.level = i + 1))}
                         >
                             {t}
                         </button>
@@ -51,13 +46,11 @@ export const EditorHeadingBlock: Component<Props> = P => {
 
                 <div class='actions-row'>
                     <div class='actions-wrapper directions'>
-                        {['rtl', 'ltr'].map((dir, i) => (
+                        {a.CONTENT_DIRECTION.map((dir, i) => (
                             <button
                                 classList={{ active: P.block.dir === dir }}
                                 class='action icon'
-                                onClick={() =>
-                                    set_attr(_ => ({ dir: dir as 'rtl' }))
-                                }
+                                onClick={() => P.update(b => (b.dir = dir))}
                             >
                                 {[<PilcrowRightIcon />, <PilcrowLeftIcon />][i]}
                             </button>
@@ -68,7 +61,7 @@ export const EditorHeadingBlock: Component<Props> = P => {
                             <button
                                 class='action icon'
                                 onClick={() => {
-                                    set_attr(_ => ({ align }))
+                                    P.update(b => (b.align = align))
                                 }}
                                 classList={{ active: P.block.align === align }}
                             >
@@ -93,12 +86,7 @@ export const EditorHeadingBlock: Component<Props> = P => {
                         direction: P.block.dir,
                     }}
                     onInput={e =>
-                        setStore(
-                            produce(s => {
-                                let b = s.data[P.idx] as BlogHeading
-                                b.content = e.currentTarget.value
-                            })
-                        )
+                        P.update(b => (b.content = e.currentTarget.value))
                     }
                 />
                 {HEADING[P.block.level - 1]({ children: P.block.content })}

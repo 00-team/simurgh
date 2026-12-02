@@ -37,9 +37,9 @@ type Store = {
     blog_id: number
     pid: number
     active: number
-    block: a.ContentBlock | undefined
-    tg: number // text group active index
-    tgroup: a.ContentTextGroup | undefined
+    // block: a.ContentBlock | undefined
+    // tg: number // text group active index
+    // tgroup: a.ContentTextGroup | undefined
     show_groups: boolean
     show_raw: boolean
 }
@@ -50,16 +50,16 @@ const [store, setStore] = createStore<Store>({
     blog_id: 0,
     pid: 0,
     active: -1,
-    tg: -1,
+    // tg: -1,
     show_groups: false,
     show_raw: false,
-    get block() {
-        return this.data[this.active]
-    },
-    get tgroup() {
-        if (!this.block || this.block.kind != 'text') return
-        return this.block.groups[this.tg]
-    },
+    // get block() {
+    //     return this.data[this.active]
+    // },
+    // get tgroup() {
+    //     if (!this.block || this.block.kind != 'text') return
+    //     return this.block.groups[this.tg]
+    // },
 })
 
 export default () => {
@@ -271,6 +271,19 @@ export default () => {
                                 <EditorBlock
                                     block={block}
                                     idx={i}
+                                    active={store.active == i}
+                                    make_active={() => {
+                                        if (store.active != i) {
+                                            setStore({ active: i })
+                                        }
+                                    }}
+                                    full_edit={v =>
+                                        setStore(
+                                            produce(s => {
+                                                s.data[i] = v
+                                            })
+                                        )
+                                    }
                                     update={cb => {
                                         setStore(
                                             produce(s => {
@@ -291,8 +304,11 @@ export default () => {
 
 export type EditorBlockProps<T extends a.ContentBlock> = {
     idx: number
-    update: (cb: (mut: Omit<T, 'kind'>) => void) => void
+    make_active(): void
+    update(cb: (mut: Omit<T, 'kind'>) => void): void
+    full_edit(block: a.ContentBlock): void
     block: T
+    active: boolean
 }
 
 export const EDITOR_BLOCKS: {
@@ -323,17 +339,15 @@ const EditorBlock: Component<EditorBlockProps<a.ContentBlock>> = P => {
             class='block'
             classList={{
                 last: P.idx == store.data.length - 1,
-                active: P.idx == store.active,
+                active: P.active,
             }}
-            onMouseDown={() => setStore({ active: P.idx })}
+            onMouseDown={P.make_active}
         >
             <div class='content'>
-                {EDITOR_BLOCKS[P.block.kind]({
+                {EDITOR_BLOCKS[P.block.kind](
                     // @ts-ignore
-                    update: P.update,
-                    // @ts-ignore
-                    block: P.block,
-                })}
+                    P
+                )}
             </div>
             <div class='block-actions'>
                 <button

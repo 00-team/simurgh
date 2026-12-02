@@ -6,29 +6,9 @@ import { EditorBlockProps } from '.'
 
 type BlogIframe = Extract<a.ContentBlock, { kind: 'iframe' }>
 
-export const : Component<EditorBlockProps<BlogIframe>> = P => {
-    return (
-        <Editor
-            block={P.block}
-            idx={P.idx}
-            on_change={b => set_attr(() => b)}
-        />
-    )
-}
-
-type InnerProps = {
-    idx: number
-    block: BlogIframe
-    on_change(block: Partial<BlogIframe>): void
-}
-
-export const EditorIframeBlock: Component<InnerProps> = P => {
-    const update_block = (patch: Partial<BlogIframe>) => {
-        P.on_change(patch)
-    }
-
+export const EditorIframeBlock: Component<EditorBlockProps<BlogIframe>> = P => {
     const set_align = (align: a.ContentAlign) => {
-        update_block({ align })
+        P.update(mut => (mut.align = align))
     }
 
     function parse_textarea(e: Event & { currentTarget: HTMLTextAreaElement }) {
@@ -60,10 +40,10 @@ export const EditorIframeBlock: Component<InnerProps> = P => {
                 .split(';')
                 .some(p => p.trim().startsWith('fullscreen'))
 
-        update_block({
-            src: url.href,
-            title: iframe.title || P.block.title,
-            allow_fullscreen,
+        P.update(mut => {
+            mut.src = url.href
+            mut.allow_fullscreen = allow_fullscreen
+            if (iframe.title) mut.title = iframe.title
         })
     }
 
@@ -88,11 +68,11 @@ export const EditorIframeBlock: Component<InnerProps> = P => {
                             // referrerpolicy='strict-origin-when-cross-origin'
                             // allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
                             /* <iframe width="560" height="315" src="https://www.youtube.com/embed/IHDvQO9HAV8?si=rZFBGpQeoYVVFkZr" 
-        title="YouTube video player" 
-    frameborder="0"
-    
-     allowfullscreen
-    ></iframe> */
+title="YouTube video player" 
+frameborder="0"
+ 
+allowfullscreen
+></iframe> */
                         />
                     </Show>
                 </div>
@@ -137,7 +117,7 @@ export const EditorIframeBlock: Component<InnerProps> = P => {
                         value={P.block.title}
                         placeholder='مثلاً: ویدیوی معرفی'
                         onInput={e =>
-                            update_block({ title: e.currentTarget.value })
+                            P.update(b => (b.title = e.currentTarget.value))
                         }
                     />
                 </label>
@@ -152,7 +132,9 @@ export const EditorIframeBlock: Component<InnerProps> = P => {
                         value={P.block.src}
                         placeholder='https://'
                         onChange={e =>
-                            update_block({ src: e.currentTarget.value.trim() })
+                            P.update(
+                                b => (b.src = e.currentTarget.value.trim())
+                            )
                         }
                     />
                 </label>
@@ -162,11 +144,10 @@ export const EditorIframeBlock: Component<InnerProps> = P => {
                         <input
                             type='checkbox'
                             checked={P.block.allow_fullscreen}
-                            onChange={e =>
-                                update_block({
-                                    allow_fullscreen: e.currentTarget.checked,
-                                })
-                            }
+                            onChange={e => {
+                                let v = e.currentTarget.checked
+                                P.update(b => (b.allow_fullscreen = v))
+                            }}
                         />
                         <span>اجازه تمام‌صفحه</span>
                     </label>

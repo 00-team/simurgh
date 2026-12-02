@@ -5,22 +5,17 @@ import './style/audio.scss'
 import * as a from 'abi'
 
 import { createEffect } from 'solid-js'
-import { make_set_attr } from './store'
 import { createStore } from 'solid-js/store'
 import { record_url } from 'shared'
 import { RecordPicker } from 'comps/record-picker'
+import { EditorBlockProps } from '.'
 
 type BlogAudio = Extract<a.ContentBlock, { kind: 'audio' }>
 
 type InnerProps = {
     block: BlogAudio
-    on_change: (patch: Partial<BlogAudio>) => void
+    update: EditorBlockProps<BlogAudio>['update']
     on_pick_file: () => void
-}
-
-type Props = {
-    idx: number
-    block: BlogAudio
 }
 
 type AlignOption = { value: a.ContentAlign; label: string }
@@ -43,15 +38,13 @@ const TEXT_FAILED = 'صوت بارگذاری نشد'
 const HINT_URL_LOCKED = 'برای ویرایش نشانی، ابتدا فایل را جدا کنید'
 const PLACEHOLDER_URL = 'https://'
 
-export const EditorAudioBlock: Component<Props> = P => {
+export const EditorAudioBlock: Component<EditorBlockProps<BlogAudio>> = P => {
     type State = {
         picking: boolean
     }
     const [state, setState] = createStore<State>({
         picking: false,
     })
-
-    const set_attr = make_set_attr<Props['block']>(P.idx)
 
     return (
         <>
@@ -61,12 +54,15 @@ export const EditorAudioBlock: Component<Props> = P => {
                 onSelect={r => {
                     setState('picking', false)
                     if (!r) return
-                    set_attr(_ => ({ url: record_url(r), record_id: r.id }))
+                    P.update(b => {
+                        b.url = record_url(r)
+                        b.record_id = r.id
+                    })
                 }}
             />
             <EditorAudioBlockInner
                 block={P.block}
-                on_change={b => set_attr(() => b)}
+                update={P.update}
                 on_pick_file={() => setState('picking', true)}
             />
         </>
@@ -91,21 +87,16 @@ const EditorAudioBlockInner: Component<InnerProps> = P => {
             : id.toLocaleString('fa-IR', { useGrouping: false })
     }
 
-    const patch = (next: Partial<BlogAudio>) => P.on_change(next)
-
-    // const on_alt_input = (
-    //     e: InputEvent & { currentTarget: HTMLInputElement }
-    // ) => {
-    //     patch({ alt: e.currentTarget.value })
-    // }
-
     const on_url_input = (
         e: InputEvent & { currentTarget: HTMLInputElement }
     ) => {
-        patch({ url: e.currentTarget.value, record_id: null })
+        P.update(b => {
+            b.url = e.currentTarget.value
+            b.record_id = null
+        })
     }
 
-    const detach_record = () => patch({ record_id: null })
+    const detach_record = () => P.update(b => (b.record_id = null))
 
     return (
         <div class='editor-audio-block' dir='rtl'>
@@ -143,9 +134,11 @@ const EditorAudioBlockInner: Component<InnerProps> = P => {
                         {ALIGN_OPTIONS.map(opt => (
                             <button
                                 type='button'
-                                class='eab-align-btn'
+                                class='eib-align-btn'
                                 aria-pressed={P.block.align === opt.value}
-                                onClick={() => patch({ align: opt.value })}
+                                onClick={() =>
+                                    P.update(b => (b.align = opt.value))
+                                }
                             >
                                 {opt.label}
                             </button>

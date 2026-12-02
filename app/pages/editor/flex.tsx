@@ -1,35 +1,14 @@
 import { For, type Component } from 'solid-js'
 import * as a from 'abi'
 import './style/flex.scss'
-import { make_set_attr } from './store'
+import { EditorBlockProps } from '.'
 
 type BlogLayoutFlex = Extract<a.ContentBlock, { kind: 'layout_flex' }>
-
-type Props = {
-    idx: number
-    block: BlogLayoutFlex
-}
-
-export const EditorLayFlexBlock: Component<Props> = P => {
-    const set_sttr = make_set_attr<Props['block']>(P.idx)
-
-    return (
-        <EditorLayFlexBlockInner
-            block={P.block}
-            on_change={b => set_sttr(() => b)}
-        />
-    )
-}
 
 type FlexKey =
     'flex_direction' | 'flex_wrap' | 'justify_content' | 'align_items'
 type FlexOption = { value: string; label: string }
 type FlexField = { key: FlexKey; label: string; options: FlexOption[] }
-
-type InnerProps = {
-    block: BlogLayoutFlex
-    on_change(patch: Partial<BlogLayoutFlex>): void
-}
 
 const GAP_PRESETS = ['0', '4px', '8px', '16px', '24px', '32px']
 
@@ -78,23 +57,13 @@ const FLEX_FIELDS: FlexField[] = [
     },
 ]
 
-const EditorLayFlexBlockInner: Component<InnerProps> = P => {
+export const EditorLayFlexBlock: Component<
+    EditorBlockProps<BlogLayoutFlex>
+> = P => {
     const to_fa = (n: number) => n.toLocaleString('fa-IR')
 
-    const update = (patch: Partial<BlogLayoutFlex>) => {
-        P.on_change(patch)
-    }
-
-    const set_field = (key: FlexKey, value: string) => {
-        update({ [key]: value } as Partial<BlogLayoutFlex>)
-    }
-
-    const set_gap = (value: string) => {
-        update({ gap: value.trim() })
-    }
-
     const on_gap_change = (e: Event & { currentTarget: HTMLInputElement }) => {
-        set_gap(e.currentTarget.value)
+        P.update(b => (b.gap = e.currentTarget.value))
     }
 
     const on_gap_key = (
@@ -133,9 +102,13 @@ const EditorLayFlexBlockInner: Component<InnerProps> = P => {
                                             aria-pressed={
                                                 P.block[field.key] === opt.value
                                             }
-                                            onClick={() =>
-                                                set_field(field.key, opt.value)
-                                            }
+                                            onClick={() => {
+                                                P.update(
+                                                    b =>
+                                                        (b[field.key] =
+                                                            opt.value)
+                                                )
+                                            }}
                                         >
                                             {opt.label}
                                         </button>
@@ -173,7 +146,9 @@ const EditorLayFlexBlockInner: Component<InnerProps> = P => {
                                                 P.block.gap === preset,
                                         }}
                                         aria-pressed={P.block.gap === preset}
-                                        onClick={() => set_gap(preset)}
+                                        onClick={() =>
+                                            P.update(b => (b.gap = preset))
+                                        }
                                     >
                                         {to_fa(parseInt(preset, 10))}
                                     </button>

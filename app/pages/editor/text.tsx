@@ -1,4 +1,12 @@
-import { Component, createSignal, onCleanup, onMount, Show } from 'solid-js'
+import {
+    Component,
+    createEffect,
+    createSignal,
+    on,
+    onCleanup,
+    onMount,
+    Show,
+} from 'solid-js'
 
 import { ColorPicker } from 'comps/color-picker'
 import {
@@ -13,18 +21,17 @@ import {
     ItalicIcon,
     LinkIcon,
     PaletteIcon,
-    PilcrowLeftIcon,
-    PilcrowRightIcon,
     RotateCcwIcon,
     SplitIcon,
     TypeIcon,
     UnderlineIcon,
 } from 'icons'
-import { createStore, produce } from 'solid-js/store'
-import { make_set_attr, setStore, store, unwrap_rec } from './store'
+import { createStore } from 'solid-js/store'
+import { DIR_ICON, unwrap_rec } from './store'
 import './style/text.scss'
 
 import * as a from 'abi'
+import { EditorBlockProps } from '.'
 type BlogText = Extract<a.ContentBlock, { kind: 'text' }>
 
 const BLOG_TEXT_GROUP_DEF: a.ContentTextGroup = {
@@ -57,27 +64,37 @@ function group_data(
     }
 }
 
-type Props = {
-    idx: number
-    block: BlogText
-}
+type Props = EditorBlockProps<BlogText>
+
 export const EditorTextBlock: Component<Props> = P => {
     type State = {
-        placeholder: boolean
+        show_placeholder: boolean
         ag: number
         group?: a.ContentTextGroup
         changed: boolean
     }
     const [state, setState] = createStore<State>({
-        placeholder:
-            P.block.groups.length == 0 ||
-            !P.block.groups.find(g => g.content.length),
+        show_placeholder: true,
         ag: 0,
         get group() {
             return P.block.groups[this.ag]
         },
         changed: false,
     })
+
+    createEffect(
+        on(
+            () => P.block.groups,
+            () => {
+                setState({
+                    show_placeholder:
+                        P.block.groups.length == 0 ||
+                        !P.block.groups.find(g => g.content.length),
+                })
+            },
+            { defer: false }
+        )
+    )
 
     let p!: HTMLParagraphElement
 
@@ -114,15 +131,12 @@ export const EditorTextBlock: Component<Props> = P => {
         }
 
         setState({ changed: false })
-        setStore(
-            produce(s => {
-                let b = s.data[P.idx] as BlogText
-                b.groups = unwrap_rec(groups)
-            })
-        )
+        P.update(b => (b.groups = unwrap_rec(groups)))
     }
 
-    onMount(() => document.addEventListener('editor_pre_save', pre_save))
+    onMount(() => {
+        document.addEventListener('editor_pre_save', pre_save)
+    })
     onCleanup(() => {
         if (state.changed) {
             pre_save()
@@ -133,14 +147,18 @@ export const EditorTextBlock: Component<Props> = P => {
     return (
         <div class='block-text'>
             <Actions
-                idx={P.idx}
-                block={P.block}
+                bp={P}
                 group={state.group}
                 ag={state.ag}
-                onNewGroup={() => setState({ changed: false })}
+                onNewGroup={() =>
+                    setState({
+                        changed: false,
+                        ag: Math.min(state.ag + 1),
+                    })
+                }
             />
             <div class='text-section'>
-                <Show when={state.placeholder}>
+                <Show when={state.show_placeholder}>
                     <span class='placeholder title_small'>
                         متن خود را وارد کنید ...
                     </span>
@@ -148,23 +166,23 @@ export const EditorTextBlock: Component<Props> = P => {
                 <p
                     ref={p}
                     class='text-content'
-                    classList={{ show_groups: store.show_groups }}
+                    // classList={{ show_groups: store.show_groups }}
                     style={{
                         direction: P.block.dir,
                         'text-align': P.block.align,
                     }}
                     id={`block_paragraph_${P.idx}`}
-                    onMouseDown={() => setState({ ag: -1 })}
+                    onMouseDown={() => {
+                        setState({ ag: -1 })
+                    }}
                     onInput={e => {
-                        if (store.active != P.idx) {
-                            setStore({ active: P.idx })
-                        }
+                        P.make_active()
                         setState({
-                            placeholder: !e.currentTarget.innerText.trim(),
+                            show_placeholder: !e.currentTarget.innerText.trim(),
                             changed: true,
                         })
                     }}
-                    onFocus={() => setStore({ active: P.idx })}
+                    onFocus={P.make_active}
                     // contenteditable={'plaintext-only'}
                     contenteditable={
                         // @ts-ignore
@@ -185,8 +203,8 @@ export const EditorTextBlock: Component<Props> = P => {
                                 '--bc': 'var(--c' + (i % 3) + ')',
                             }}
                             classList={{
-                                active: store.active == P.idx && state.ag == i,
-                                show_border: store.show_groups,
+                                active: P.active && state.ag == i,
+                                // show_border: store.show_groups,
                                 bold: g.style.bold,
                                 italic: g.style.italic,
                                 underline: g.style.underline,
@@ -212,7 +230,8 @@ export const EditorTextBlock: Component<Props> = P => {
     )
 }
 
-type ActionsProps = Props & {
+type ActionsProps = {
+    bp: Props
     group?: a.ContentTextGroup
     ag: number
     onNewGroup(): void
@@ -226,7 +245,7 @@ const Actions: Component<ActionsProps> = P => {
     function selection_change() {
         let show = false
         let selection = document.getSelection()!
-        let p = document.getElementById('block_paragraph_' + P.idx)
+        let p = document.getElementById('block_paragraph_' + P.bp.idx)
 
         if (p && !selection.isCollapsed && selection.rangeCount) {
             let range = selection.getRangeAt(0)
@@ -251,7 +270,7 @@ const Actions: Component<ActionsProps> = P => {
     function new_group(with_style?: Partial<a.ContentStyle>) {
         setState({ spliter: false })
         let selection = document.getSelection()!
-        let p = document.getElementById('block_paragraph_' + P.idx)
+        let p = document.getElementById('block_paragraph_' + P.bp.idx)
         if (!p || selection.rangeCount == 0) return
 
         let range = selection.getRangeAt(0)
@@ -356,12 +375,9 @@ const Actions: Component<ActionsProps> = P => {
 
         p.innerHTML = ''
         P.onNewGroup()
-        setStore(
-            produce(s => {
-                let b = s.data[P.idx] as BlogText
-                b.groups = [...grouped_content]
-            })
-        )
+        P.bp.update(b => {
+            b.groups = grouped_content
+        })
     }
 
     function set_style(v: Partial<a.ContentStyle>) {
@@ -369,31 +385,34 @@ const Actions: Component<ActionsProps> = P => {
             new_group(v)
             return
         }
-        setStore(
-            produce(s => {
-                let g = (s.data[P.idx] as BlogText).groups[P.ag]
-                for (let [k, sv] of Object.entries(v)) {
-                    // @ts-ignore
-                    g.style[k] = sv
-                }
-            })
-        )
+        P.bp.update(b => {
+            let g = b.groups[P.ag]
+            for (let [k, sv] of Object.entries(v)) {
+                // @ts-ignore
+                g.style[k] = sv
+            }
+        })
     }
 
     function reset() {
-        setStore(
-            produce(s => {
-                let b = s.data[P.idx] as BlogText
-                let g = b.groups[P.ag]
-                b.groups[P.ag] = {
-                    ...BLOG_TEXT_GROUP_DEF,
-                    content: [...g.content],
-                }
-            })
-        )
+        P.bp.update(b => {
+            let g = b.groups[P.ag]
+            b.groups[P.ag] = {
+                ...BLOG_TEXT_GROUP_DEF,
+                content: [...g.content],
+            }
+        })
     }
 
-    const set_attr = make_set_attr<Props['block']>(P.idx)
+    function update_font_size(dir: number) {
+        P.bp.update(b => {
+            let g = b.groups[P.ag]
+            let fs = g.style.font_size + dir
+            if (fs < 1) fs = 1
+            if (fs > 1024) fs = 1024
+            g.style.font_size = fs
+        })
+    }
 
     return (
         <div class='text-actions'>
@@ -413,41 +432,36 @@ const Actions: Component<ActionsProps> = P => {
                 <div class='actions-wrapper'>
                     <button
                         class='action icon'
-                        onClick={() => set_attr(_ => ({ align: 'left' }))}
-                        classList={{ active: P.block.align === 'left' }}
+                        onClick={() => P.bp.update(b => (b.align = 'left'))}
+                        classList={{ active: P.bp.block.align === 'left' }}
                     >
                         <AlignLeftIcon />
                     </button>
                     <button
                         class='action icon'
-                        onClick={() => set_attr(_ => ({ align: 'center' }))}
-                        classList={{ active: P.block.align === 'center' }}
+                        onClick={() => P.bp.update(b => (b.align = 'center'))}
+                        classList={{ active: P.bp.block.align === 'center' }}
                     >
                         <AlignCenterIcon />
                     </button>
                     <button
                         class='action icon'
-                        onClick={() => set_attr(_ => ({ align: 'right' }))}
-                        classList={{ active: P.block.align === 'right' }}
+                        onClick={() => P.bp.update(b => (b.align = 'right'))}
+                        classList={{ active: P.bp.block.align === 'right' }}
                     >
                         <AlignRightIcon />
                     </button>
                 </div>
                 <div class='actions-wrapper directions'>
-                    <button
-                        classList={{ active: P.block.dir === 'ltr' }}
-                        class='action icon'
-                        onClick={() => set_attr(_ => ({ dir: 'ltr' }))}
-                    >
-                        <PilcrowRightIcon />
-                    </button>
-                    <button
-                        classList={{ active: P.block.dir === 'rtl' }}
-                        class='action icon'
-                        onClick={() => set_attr(_ => ({ dir: 'rtl' }))}
-                    >
-                        <PilcrowLeftIcon />
-                    </button>
+                    {a.CONTENT_DIRECTION.map(dir => (
+                        <button
+                            classList={{ active: P.bp.block.dir === dir }}
+                            class='action icon'
+                            onClick={() => P.bp.update(b => (b.dir = dir))}
+                        >
+                            {DIR_ICON[dir]()}
+                        </button>
+                    ))}
                 </div>
             </div>
 
@@ -458,8 +472,14 @@ const Actions: Component<ActionsProps> = P => {
                             color={P.group!.style.color || void 0}
                             setColor={color => set_style({ color })}
                         />
-                        <FontSizeButton idx={P.idx} ag={P.ag} dir={1} />
-                        <FontSizeButton idx={P.idx} ag={P.ag} dir={-1} />
+                        <FontSizeButton
+                            onClick={() => update_font_size(1)}
+                            dir={1}
+                        />
+                        <FontSizeButton
+                            onClick={() => update_font_size(-1)}
+                            dir={-1}
+                        />
                     </div>
                     {/* <Action
                         color={P.group.style.color}
@@ -529,7 +549,14 @@ const Actions: Component<ActionsProps> = P => {
                             <HighlighterIcon />
                         </button>
 
-                        <LinkButton idx={P.idx} ag={P.ag} group={P.group!} />
+                        <LinkButton
+                            set_url={url => {
+                                P.bp.update(b => {
+                                    b.groups[P.ag].url = url
+                                })
+                            }}
+                            url={P.group?.url || void 0}
+                        />
 
                         <button
                             class='action flex title_smaller'
@@ -616,22 +643,15 @@ const DefaultActions: Component = () => {
 
 type FontSizeButtonProps = {
     dir: -1 | 1
-    ag: number
-    idx: number
+    // ag: number
+    // idx: number
+    onClick(): void
 }
 const FontSizeButton: Component<FontSizeButtonProps> = P => {
     let timer: number
 
     function add_size() {
-        setStore(
-            produce(s => {
-                let g = (s.data[P.idx] as BlogText).groups[P.ag]
-                let fs = g.style.font_size + P.dir
-                if (fs < 1) fs = 1
-                if (fs > 1024) fs = 1024
-                g.style = { ...g.style, font_size: fs }
-            })
-        )
+        P.onClick()
     }
 
     function clear() {
@@ -657,9 +677,8 @@ const FontSizeButton: Component<FontSizeButtonProps> = P => {
 }
 
 type LinkButtonProps = {
-    idx: number
-    group: a.ContentTextGroup
-    ag: number
+    url?: string
+    set_url(url: string): void
 }
 const LinkButton: Component<LinkButtonProps> = P => {
     type State = {
@@ -669,22 +688,13 @@ const LinkButton: Component<LinkButtonProps> = P => {
         show: false,
     })
 
-    function set_url(url: string) {
-        setStore(
-            produce(s => {
-                let g = (s.data[P.idx] as BlogText).groups[P.ag]
-                g.url = url || null
-            })
-        )
-    }
-
     return (
         <div class='text-link'>
             <button
                 class='action icon'
                 classList={{
                     active: state.show,
-                    linked: !!(P.group.url && P.group.url.length >= 1),
+                    linked: !!(P.url && P.url.length >= 1),
                 }}
                 onclick={() => setState(s => ({ show: !s.show }))}
             >
@@ -694,8 +704,8 @@ const LinkButton: Component<LinkButtonProps> = P => {
                 <input
                     class=' url title_smaller'
                     placeholder='e.g. https://00-team.org'
-                    value={P.group.url || ''}
-                    onInput={e => set_url(e.currentTarget.value)}
+                    value={P.url || ''}
+                    onInput={e => P.set_url(e.currentTarget.value)}
                     onChange={() => setState({ show: false })}
                 />
             </div>

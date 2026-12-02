@@ -9,27 +9,18 @@ import {
 } from 'icons'
 
 import { Component, JSXElement } from 'solid-js'
-import { produce } from 'solid-js/store'
-import { setStore } from './store'
 
 import * as a from 'abi'
 
 import './style/empty.scss'
 import { DEFAULT_BLOCKS } from 'shared/def'
+import { EditorBlockProps } from '.'
 
 type BlogEmpty = Extract<a.ContentBlock, { kind: 'empty' }>
 
-type Props = {
-    idx: number
-    block: BlogEmpty
-}
-export const EditorEmptyBlock: Component<Props> = P => {
+export const EditorEmptyBlock: Component<EditorBlockProps<BlogEmpty>> = P => {
     function update(kind: a.ContentBlock['kind']) {
-        setStore(
-            produce(s => {
-                s.data[P.idx] = { ...DEFAULT_BLOCKS[kind] }
-            })
-        )
+        P.full_edit({ ...DEFAULT_BLOCKS[kind] })
     }
 
     const BLOCKS: {

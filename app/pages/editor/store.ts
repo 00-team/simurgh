@@ -1,4 +1,13 @@
+import * as a from 'abi'
+import { PilcrowLeftIcon, PilcrowRightIcon } from 'icons'
+import { JSXElement } from 'solid-js'
+
 export const pre_save = new CustomEvent('editor_pre_save')
+
+export const DIR_ICON: Record<a.ContentDirection, () => JSXElement> = {
+    ltr: PilcrowRightIcon,
+    rtl: PilcrowLeftIcon,
+}
 
 // export function make_set_attr<B extends a.ContentBlock>(idx: number) {
 //     // type B = Extract<a.ContentBlock, { kind: K }>
