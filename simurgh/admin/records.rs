@@ -73,7 +73,7 @@ async fn r_task_update_usage(_: Admin, db: Data<SimurghDb>) -> Horp {
             }
         }
 
-        let html = content_render(&b.data);
+        let html = content_render(&b.data, 0);
 
         sqlx::query!(
             "update blogs set data = ?, html = ? where id = ?",

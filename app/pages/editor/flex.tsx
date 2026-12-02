@@ -1,7 +1,8 @@
 import { For, type Component } from 'solid-js'
 import * as a from 'abi'
 import './style/flex.scss'
-import { EditorBlockProps } from '.'
+import { EDITOR_BLOCKS, EditorBlockProps } from '.'
+import { DEFAULT_BLOCKS } from 'shared'
 
 type BlogLayoutFlex = Extract<a.ContentBlock, { kind: 'layout_flex' }>
 
@@ -160,7 +161,19 @@ export const EditorLayFlexBlock: Component<
             </div>
 
             <div class='lay-flex-children-head'>
-                <span class='lay-flex-label'>فرزندان</span>
+                <div class='lay-flex-label'>
+                    <span>فرزندان</span>
+
+                    <button
+                        onClick={() =>
+                            P.update(b => {
+                                b.children.push({ kind: 'empty' })
+                            })
+                        }
+                    >
+                        new
+                    </button>
+                </div>
                 <span class='lay-flex-count'>
                     {to_fa(P.block.children.length)}
                 </span>
@@ -178,23 +191,37 @@ export const EditorLayFlexBlock: Component<
             >
                 <For
                     each={P.block.children}
-                    fallback={
-                        <div class='lay-flex-empty'>
-                            این چیدمان هنوز بلوکی ندارد
-                        </div>
-                    }
+                    fallback={<button class='lay-flex-empty'>بلاک جدید</button>}
                 >
-                    {(child, i) => (
-                        <div class='lay-flex-child'>
-                            {/* render the child block here */}
-                            <span class='lay-flex-child-name'>
-                                بلوک {to_fa(i() + 1)}
-                            </span>
-                            <span class='lay-flex-child-kind'>
-                                {child.kind}
-                            </span>
-                        </div>
-                    )}
+                    {
+                        (child, i) =>
+                            EDITOR_BLOCKS[child.kind]({
+                                block: child as never,
+                                update(cb) {
+                                    P.update(b => {
+                                        cb(b.children[i()] as any)
+                                    })
+                                },
+                                active: P.active,
+                                make_active: P.make_active,
+                                full_edit(new_child) {
+                                    P.update(b => {
+                                        b.children[i()] = new_child
+                                    })
+                                },
+                                idx: i(),
+                            })
+
+                        /*                  <div class='lay-flex-child'> 
+                                                render the child block here 
+                                                <span class='lay-flex-child-name'> 
+                                                    بلوک {to_fa(i() + 1)} 
+                                                </span> 
+                                                <span class='lay-flex-child-kind'> 
+                                                    {child.kind} 
+                                                </span> 
+                                            </div> */
+                    }
                 </For>
             </div>
         </div>

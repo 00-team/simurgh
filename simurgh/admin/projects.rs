@@ -1,19 +1,22 @@
 use actix_web::web::{Data, Json, Query};
-use actix_web::{Scope, get, patch, post};
+use actix_web::{HttpResponse, Scope, get, patch, post};
 use nest::utils::random_string;
 use utoipa::OpenApi;
 
 use crate::config::Config;
 use crate::docs::UpdatePaths;
+use crate::models::blog::Blog;
+use crate::models::content::Content;
+use crate::models::content::render::content_render;
 use crate::models::project::Project;
 use crate::models::user::Admin;
-use crate::models::{Jorp, ListInput};
+use crate::models::{Horp, Jorp, ListInput};
 use crate::state::SimurghDb;
 
 #[derive(OpenApi)]
 #[openapi(
     tags((name = "admin::projects")),
-    paths(r_list, r_add, r_update),
+    paths(r_list, r_add, r_update, r_task_rerender_all),
     servers((url = "/projects")),
     modifiers(&UpdatePaths)
 )]
@@ -105,6 +108,47 @@ async fn r_update(
     Ok(Json(np))
 }
 
+#[utoipa::path(post, responses((status = 200)))]
+/// Task Update Usage
+#[post("/task-rerender-all/")]
+async fn r_task_rerender_all(_: Admin, db: Data<SimurghDb>) -> Horp {
+    let blogs = sqlx::query_as! {Blog, "select * from blogs"}
+        .fetch_all(&db.sql)
+        .await?;
+
+    for b in blogs {
+        let html = content_render(&b.data, 0);
+
+        sqlx::query! {
+            "update blogs set html = ? where id = ?",
+            html, b.id
+        }
+        .execute(&db.sql)
+        .await?;
+    }
+
+    let contents = sqlx::query_as! {Content, "select * from contents"}
+        .fetch_all(&db.sql)
+        .await?;
+
+    for b in contents {
+        let html = content_render(&b.data, 0);
+
+        sqlx::query! {
+            "update contents set html = ? where id = ?",
+            html, b.id
+        }
+        .execute(&db.sql)
+        .await?;
+    }
+
+    Ok(HttpResponse::Ok().finish())
+}
+
 pub fn router() -> Scope {
-    Scope::new("/projects").service(r_list).service(r_add).service(r_update)
+    Scope::new("/projects")
+        .service(r_list)
+        .service(r_add)
+        .service(r_update)
+        .service(r_task_rerender_all)
 }
