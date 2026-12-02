@@ -76,6 +76,8 @@ export const EditorEmptyBlock: Component<EditorBlockProps<BlogEmpty>> = P => {
         }
     } = {
         iframe: { Icon: IframeIcon, label: 'امبد' },
+        check_list: { Icon: LineIcon, label: 'چک لیست' },
+        list: { Icon: LineIcon, label: 'لیست' },
         heading: { Icon: HeadingIcon, label: 'عنوان' },
         layout_flex: { Icon: LayoutFlexIcon, label: 'چیدمان انعطاف‌پذیر' },
         text: { Icon: TextIcon, label: 'متن' },

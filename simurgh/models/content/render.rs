@@ -247,8 +247,14 @@ fn CheckListItem<'a>(
 
     rsx! {
         li {
-            input { "type": "checkbox", checked: "{item.checked}" }
-            "{item.text}"
+            label {
+                if item.checked {
+                    input { "type": "checkbox", checked: "true" }
+                } else {
+                    input { "type": "checkbox" }
+                }
+                "{item.text}"
+            }
             if let Some(children) = children {
                 ListOrder {
                     ordered: ordered,

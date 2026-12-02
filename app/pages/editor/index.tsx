@@ -29,6 +29,8 @@ import { EditorVideoBlock } from './video'
 import * as a from 'abi'
 import { EditorIframeBlock } from './iframe'
 import { EditorLayFlexBlock } from './flex'
+import { EditorChecklistBlock } from './checklist'
+import { EditorListBlock } from './list'
 
 export default () => {
     type Store = {
@@ -325,8 +327,8 @@ export const EDITOR_BLOCKS: {
 } = {
     iframe: EditorIframeBlock,
     layout_flex: EditorLayFlexBlock,
-    check_list: () => 'checklist todo',
-    list: () => 'list todo',
+    check_list: EditorChecklistBlock,
+    list: EditorListBlock,
     heading: EditorHeadingBlock,
     text: EditorTextBlock,
     image: EditorImageBlock,

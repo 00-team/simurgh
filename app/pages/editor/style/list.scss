@@ -1,0 +1,281 @@
+.eblist-block {
+    --eblist-bg: #161616;
+    --eblist-hover: #212121;
+    --eblist-line: #2e2e2e;
+    --eblist-line-strong: #4a4a4a;
+    --eblist-text: #ececec;
+    --eblist-muted: #8f8f8f;
+    --eblist-faint: #5f5f5f;
+    --eblist-ink: #161616;
+    --eblist-white: #f2f2f2;
+    --eblist-font: 'yekan', 'Tahoma', system-ui, sans-serif;
+    --eblist-ease: 140ms ease;
+
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 12px;
+    padding: 12px;
+    background: var(--eblist-bg);
+    border: 1px solid var(--eblist-line);
+    border-radius: 12px;
+    color: var(--eblist-text);
+    font-family: var(--eblist-font);
+    // font-size: 15px;
+    line-height: 1.6;
+    direction: rtl;
+
+    button {
+        font-family: inherit;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid var(--eblist-white);
+            outline-offset: 2px;
+        }
+    }
+
+    // text alignment follows the block align (physical left / center / right)
+    &[data-align='left'] .eblist-text {
+        text-align: left;
+    }
+
+    &[data-align='center'] .eblist-text {
+        text-align: center;
+    }
+
+    &[data-align='right'] .eblist-text {
+        text-align: right;
+    }
+
+    // toolbar
+    .eblist-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding-block-end: 12px;
+        border-block-end: 1px solid var(--eblist-line);
+    }
+
+    .eblist-group {
+        display: flex;
+        gap: 4px;
+    }
+
+    .eblist-tool {
+        padding: 4px 12px;
+        background: transparent;
+        border: 1px solid var(--eblist-line);
+        border-radius: 6px;
+        color: var(--eblist-muted);
+        font-family: 'yekanBold';
+        // font-size: 130px;
+        transition:
+            background-color var(--eblist-ease),
+            color var(--eblist-ease),
+            border-color var(--eblist-ease);
+
+        &:hover {
+            background: var(--eblist-hover);
+            color: var(--eblist-text);
+        }
+
+        &.eblist-active {
+            background: var(--eblist-white);
+            border-color: var(--eblist-white);
+            color: var(--eblist-ink);
+        }
+    }
+
+    .eblist-progress {
+        margin-inline-start: auto;
+        color: var(--eblist-muted);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // list
+    .eblist-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        direction: var(--dir);
+    }
+
+    .eblist-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px;
+        border-radius: 8px;
+        transition: background-color var(--eblist-ease);
+
+        &:hover,
+        &:focus-within {
+            background: var(--eblist-hover);
+
+            .eblist-actions {
+                opacity: 1;
+            }
+        }
+
+        &.eblist-checked {
+            .eblist-text {
+                color: var(--eblist-faint);
+                text-decoration: line-through;
+            }
+
+            .eblist-box {
+                background: var(--eblist-white);
+                border-color: var(--eblist-white);
+
+                &::after {
+                    opacity: 1;
+                }
+            }
+        }
+    }
+
+    .eblist-number {
+        min-inline-size: 24px;
+        color: var(--eblist-muted);
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+    }
+
+    // checkbox
+    .eblist-box {
+        position: relative;
+        flex: none;
+        inline-size: 20px;
+        block-size: 20px;
+        padding: 0;
+        background: transparent;
+        border: 1px solid var(--eblist-line-strong);
+        border-radius: 4px;
+        transition:
+            background-color var(--eblist-ease),
+            border-color var(--eblist-ease);
+
+        &:hover {
+            border-color: var(--eblist-white);
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset-block-start: 3px;
+            inset-inline-start: 6px;
+            inline-size: 5px;
+            block-size: 9px;
+            border: solid var(--eblist-ink);
+            border-width: 0 2px 2px 0;
+            opacity: 0;
+            transform: rotate(45deg);
+            transition: opacity var(--eblist-ease);
+        }
+    }
+
+    // text input
+    .eblist-text {
+        flex: 1;
+        min-inline-size: 0;
+        padding: 4px 0;
+        background: transparent;
+        border: 0;
+        outline: 0;
+        color: var(--eblist-text);
+        font-family: inherit;
+        font-size: inherit;
+        line-height: inherit;
+        transition: color var(--eblist-ease);
+
+        &::placeholder {
+            color: var(--eblist-faint);
+        }
+    }
+
+    // row actions
+    .eblist-actions {
+        display: flex;
+        gap: 4px;
+        opacity: 0;
+        transition: opacity var(--eblist-ease);
+
+        @media (hover: none) {
+            opacity: 1;
+        }
+    }
+
+    .eblist-mini {
+        inline-size: 28px;
+        block-size: 28px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        border-radius: 6px;
+        color: var(--eblist-muted);
+        font-size: 18px;
+        line-height: 1;
+        transition:
+            background-color var(--eblist-ease),
+            color var(--eblist-ease);
+
+        &:hover {
+            background: var(--eblist-line);
+            color: var(--eblist-white);
+        }
+    }
+
+    // nested items
+    .eblist-children {
+        margin-block-start: 4px;
+        margin-inline-start: 18px;
+        padding-inline-start: 12px;
+        border-inline-start: 1px solid var(--eblist-line);
+    }
+
+    // empty state and add button
+    .eblist-empty {
+        margin: 0;
+        padding: 16px 8px;
+        color: var(--eblist-faint);
+        text-align: center;
+    }
+
+    .eblist-add {
+        display: flex;
+        align-items: center;
+        align-self: flex-start;
+        gap: 8px;
+        padding: 4px 12px 4px 8px;
+        background: transparent;
+        border: 0;
+        border-radius: 6px;
+        color: var(--eblist-muted);
+        // font-size: 14px;
+        transition:
+            background-color var(--eblist-ease),
+            color var(--eblist-ease);
+
+        &:hover {
+            background: var(--eblist-hover);
+            color: var(--eblist-white);
+        }
+    }
+
+    .eblist-add-sign {
+        font-size: 18px;
+        line-height: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            transition: none;
+        }
+    }
+}
