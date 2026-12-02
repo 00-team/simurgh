@@ -1,4 +1,5 @@
-write a blog about effects of a chair on health in فارسی
+write a blog about what ever but use all the content blocks in it
+i at least one one of each content block at the very list also write it in فارسی
 
 i want you to write me a blog in a json format this is my own custom format
 for a blog editor. each section is a block and a block can be a text. image. audio
@@ -14,11 +15,13 @@ export type ContentStyle = { bold:(boolean),code:(boolean),color?:(((string) | n
 export type ContentTextGroup = { content:(((string)[])),style:ContentStyle,url?:(((string) | null)), };
 export type ContentListItem = { children?:((((ContentListItem[])) | null)),text:(string), };
 export type ContentCheckListItem = { checked:(boolean),children?:((((ContentCheckListItem[])) | null)),text:(string), };
-export type ContentBlock = ({ align:ContentAlign,content:(string),dir:ContentDirection,kind:("heading"),level:(number), })|({ align:ContentAlign,dir:ContentDirection,groups:((ContentTextGroup[])),kind:("text"), })|({ align:ContentAlign,alt:(string),kind:("image"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("audio"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("video"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("map"),latitude:(number),longitude:(number), })|({ align:ContentAlign,dir:ContentDirection,items:((ContentListItem[])),kind:("list"),ordered:(boolean), })|({ align:ContentAlign,dir:ContentDirection,items:((ContentCheckListItem[])),kind:("check_list"),ordered:(boolean), })|({ align:ContentAlign,kind:("i_frame"),src:(string), })|({ kind:("break"), })|({ kind:("empty"), });
+export type ContentBlock = ({ align:ContentAlign,content:(string),dir:ContentDirection,kind:("heading"),level:(number), })|({ align:ContentAlign,dir:ContentDirection,groups:((ContentTextGroup[])),kind:("text"), })|({ align:ContentAlign,alt:(string),kind:("image"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("audio"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("video"),record_id?:(((number) | null)),url:(string), })|({ align:ContentAlign,kind:("map"),latitude:(number),longitude:(number), })|({ align:ContentAlign,dir:ContentDirection,items:((ContentListItem[])),kind:("list"),ordered:(boolean), })|({ align:ContentAlign,dir:ContentDirection,items:((ContentCheckListItem[])),kind:("check_list"),ordered:(boolean), })|({ align:ContentAlign,allow_fullscreen:(boolean),kind:("iframe"),src:(string),title:(string), })|({ align_items:(string),children:((ContentBlock[])),flex_direction:(string),flex_wrap:(string),gap:(string),justify_content:(string),kind:("layout_flex"), })|({ kind:("break"), })|({ kind:("empty"), });
 ```
 
 return me a list of ContentBlock in a json format. and only output json nothing else
 in content text group each item in `content` is a line and list blocks can have a nested lists as children optinally
+layout flex will just render to a div display flex with its css properties. use it for
+when you want to put a text and a image in the same row for example or what ever else
 
 use placeholder images if you cant find any actually images or media
 for images and video if you can give external image links if not just use place holder images but 

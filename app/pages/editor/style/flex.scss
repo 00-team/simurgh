@@ -1,0 +1,184 @@
+.lay-flex {
+    --lay-flex-bg: #1b1b1b;
+    --lay-flex-surface: #242424;
+    --lay-flex-line: #343434;
+    --lay-flex-line-strong: #4a4a4a;
+    --lay-flex-text: #ececec;
+    --lay-flex-text-dim: #a6a6a6;
+    --lay-flex-text-faint: #7a7a7a;
+    --lay-flex-ease: cubic-bezier(0.2, 0, 0, 1);
+
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    background: var(--lay-flex-bg);
+    border: 1px solid var(--lay-flex-line);
+    border-radius: 12px;
+    color: var(--lay-flex-text);
+    font-family: 'yekan', 'Vazir', system-ui, sans-serif;
+    // font-size: 14px;
+    line-height: 1.6;
+    width: 100%;
+
+    &-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    &-title {
+        font-weight: 600;
+    }
+
+    &-index {
+        min-width: 24px;
+        padding: 0 8px;
+        border: 1px solid var(--lay-flex-line);
+        border-radius: 8px;
+        color: var(--lay-flex-text-dim);
+        // font-size: 12px;
+        text-align: center;
+    }
+
+    &-props {
+        display: flex;
+        // flex-direction: column;
+        gap: 12px;
+    }
+
+    &-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &-label {
+        color: var(--lay-flex-text-dim);
+        font-size: 16px;
+    }
+
+    &-seg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+
+        &-btn {
+            padding: 4px 12px;
+            background: var(--lay-flex-surface);
+            border: 1px solid var(--lay-flex-line);
+            border-radius: 8px;
+            color: var(--lay-flex-text-dim);
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            transition:
+                background 120ms var(--lay-flex-ease),
+                border-color 120ms var(--lay-flex-ease),
+                color 120ms var(--lay-flex-ease);
+
+            &:hover {
+                border-color: var(--lay-flex-line-strong);
+                color: var(--lay-flex-text);
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--lay-flex-text-dim);
+                outline-offset: 2px;
+            }
+
+            &-on {
+                background: var(--lay-flex-text);
+                border-color: var(--lay-flex-text);
+                color: var(--lay-flex-bg);
+                font-weight: 600;
+
+                &:hover {
+                    border-color: var(--lay-flex-text);
+                    color: var(--lay-flex-bg);
+                }
+            }
+        }
+    }
+
+    &-gap {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+
+        &-input {
+            width: 96px;
+            padding: 4px 12px;
+            background: var(--lay-flex-surface);
+            border: 1px solid var(--lay-flex-line);
+            border-radius: 8px;
+            color: var(--lay-flex-text);
+            font: inherit;
+            font-size: 13px;
+            text-align: left;
+            font-variant-numeric: tabular-nums;
+            transition: border-color 120ms var(--lay-flex-ease);
+
+            &::placeholder {
+                color: var(--lay-flex-text-faint);
+            }
+
+            &:focus {
+                outline: none;
+                border-color: var(--lay-flex-text-dim);
+            }
+        }
+    }
+
+    &-children {
+        display: flex;
+        min-height: 72px;
+        padding: 12px;
+        background: var(--lay-flex-surface);
+        border: 1px solid var(--lay-flex-line);
+        border-radius: 8px;
+
+        &-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 12px;
+            border-top: 1px solid var(--lay-flex-line);
+        }
+    }
+
+    &-count {
+        color: var(--lay-flex-text-faint);
+        font-size: 12px;
+    }
+
+    &-child {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 96px;
+        padding: 12px;
+        background: var(--lay-flex-bg);
+        border: 1px dashed var(--lay-flex-line-strong);
+        border-radius: 8px;
+
+        &-name {
+            font-weight: 600;
+        }
+
+        &-kind {
+            direction: ltr;
+            color: var(--lay-flex-text-faint);
+            font-size: 12px;
+            text-align: right;
+        }
+    }
+
+    &-empty {
+        width: 100%;
+        align-self: center;
+        color: var(--lay-flex-text-faint);
+        text-align: center;
+    }
+}

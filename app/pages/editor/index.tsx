@@ -14,19 +14,53 @@ import {
 } from 'icons'
 
 import { Component, createEffect, createMemo, Show } from 'solid-js'
-import { produce } from 'solid-js/store'
+import { createStore, produce } from 'solid-js/store'
 import { setPopup } from 'store/popup'
 import { EditorAudioBlock } from './audio'
 import { EditorEmptyBlock } from './empty'
 import { EditorHeadingBlock } from './heading'
 import { EditorImageBlock } from './image'
 import { EditorMapBlock } from './map'
-import { pre_save, setStore, store } from './store'
+import { pre_save } from './store'
 import './style/index.scss'
 import { EditorTextBlock } from './text'
 import { EditorVideoBlock } from './video'
 
 import * as a from 'abi'
+import { EditorIframeBlock } from './iframe'
+import { EditorLayFlexBlock } from './flex'
+
+type Store = {
+    // blog: a.Blog
+    data: a.ContentBlock[]
+    og_data: a.ContentBlock[]
+    blog_id: number
+    pid: number
+    active: number
+    block: a.ContentBlock | undefined
+    tg: number // text group active index
+    tgroup: a.ContentTextGroup | undefined
+    show_groups: boolean
+    show_raw: boolean
+}
+const [store, setStore] = createStore<Store>({
+    // blog: { ...a.BLOG_DEF },
+    data: [],
+    og_data: [],
+    blog_id: 0,
+    pid: 0,
+    active: -1,
+    tg: -1,
+    show_groups: false,
+    show_raw: false,
+    get block() {
+        return this.data[this.active]
+    },
+    get tgroup() {
+        if (!this.block || this.block.kind != 'text') return
+        return this.block.groups[this.tg]
+    },
+})
 
 export default () => {
     const nav = useNavigate()
@@ -234,7 +268,17 @@ export default () => {
                         </Show>
                         {store.data.map((block, i, _) => (
                             <>
-                                <EditorBlock block={block} idx={i} />
+                                <EditorBlock
+                                    block={block}
+                                    idx={i}
+                                    update={cb => {
+                                        setStore(
+                                            produce(s => {
+                                                cb(s.data[i])
+                                            })
+                                        )
+                                    }}
+                                />
                                 {/* {i != a.length - 1 && <div class='line' />} */}
                             </>
                         ))}
@@ -245,36 +289,35 @@ export default () => {
     )
 }
 
-type EditorBlockProps = {
+export type EditorBlockProps<T extends a.ContentBlock> = {
     idx: number
-    block: a.ContentBlock
+    update: (cb: (mut: Omit<T, 'kind'>) => void) => void
+    block: T
 }
 
-const EditorBlock: Component<EditorBlockProps> = P => {
-    // { [T in a.ContentBlock as T['kind']]: T }
+export const EDITOR_BLOCKS: {
+    [T in a.ContentBlock as T['kind']]: Component<EditorBlockProps<T>>
+} = {
+    iframe: EditorIframeBlock,
+    layout_flex: EditorLayFlexBlock,
+    check_list: () => 'todo',
+    list: () => 'todo',
+    heading: EditorHeadingBlock,
+    text: EditorTextBlock,
+    image: EditorImageBlock,
+    empty: EditorEmptyBlock,
+    break: () => (
+        <div class='block-break title_small'>
+            خط افقی
+            <hr />
+        </div>
+    ),
+    audio: EditorAudioBlock,
+    video: EditorVideoBlock,
+    map: EditorMapBlock,
+}
 
-    const BLOCKS: {
-        [T in a.ContentBlock as T['kind']]: Component<{ idx: number; block: T }>
-    } = {
-        iframe: () => 'todo',
-        layout_flex: () => 'flex layout',
-        check_list: () => 'todo',
-        list: () => 'todo',
-        heading: EditorHeadingBlock,
-        text: EditorTextBlock,
-        image: EditorImageBlock,
-        empty: EditorEmptyBlock,
-        break: () => (
-            <div class='block-break title_small'>
-                خط افقی
-                <hr />
-            </div>
-        ),
-        audio: EditorAudioBlock,
-        video: EditorVideoBlock,
-        map: EditorMapBlock,
-    }
-
+const EditorBlock: Component<EditorBlockProps<a.ContentBlock>> = P => {
     return (
         <div
             class='block'
@@ -285,8 +328,9 @@ const EditorBlock: Component<EditorBlockProps> = P => {
             onMouseDown={() => setStore({ active: P.idx })}
         >
             <div class='content'>
-                {BLOCKS[P.block.kind]({
-                    idx: P.idx,
+                {EDITOR_BLOCKS[P.block.kind]({
+                    // @ts-ignore
+                    update: P.update,
                     // @ts-ignore
                     block: P.block,
                 })}

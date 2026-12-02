@@ -3,19 +3,14 @@ import { Component, createEffect, onCleanup, onMount } from 'solid-js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-import { createStore, produce } from 'solid-js/store'
-import { setStore } from './store'
+import { createStore } from 'solid-js/store'
 import './style/map.scss'
 
 import * as a from 'abi'
 import { DEFAULT_BLOCKS } from 'shared/def'
+import { EditorBlockProps } from '.'
 
 type BlogMap = Extract<a.ContentBlock, { kind: 'map' }>
-
-type Props = {
-    idx: number
-    block: BlogMap
-}
 
 // delete L.Icon.Default.prototype._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -25,7 +20,7 @@ L.Icon.Default.mergeOptions({
     shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
 })
 
-export const EditorMapBlock: Component<Props> = P => {
+export const EditorMapBlock: Component<EditorBlockProps<BlogMap>> = P => {
     const [marker, setMarker] = createStore({
         lat: P.block.latitude || DEFAULT_BLOCKS.map.latitude,
         lng: P.block.longitude || DEFAULT_BLOCKS.map.longitude,
@@ -66,13 +61,10 @@ export const EditorMapBlock: Component<Props> = P => {
     })
 
     function update_map() {
-        setStore(
-            produce(s => {
-                let b = s.data[P.idx] as BlogMap
-                b.latitude = marker.lat
-                b.longitude = marker.lng
-            })
-        )
+        P.update(b => {
+            b.latitude = marker.lat
+            b.longitude = marker.lng
+        })
     }
 
     return (

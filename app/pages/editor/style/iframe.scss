@@ -1,0 +1,183 @@
+.editor-iframe {
+    --editor-iframe-bg: #16181d;
+    --editor-iframe-surface: #1d2026;
+    --editor-iframe-border: #2c3038;
+    --editor-iframe-text: #e6e8ec;
+    --editor-iframe-muted: #8b919c;
+    --editor-iframe-accent: #5b9cf5;
+    --editor-iframe-on-accent: #0e1116;
+    --editor-iframe-ease: cubic-bezier(0.2, 0, 0, 1);
+    --editor-iframe-fast: 120ms;
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1rem;
+    background: var(--editor-iframe-bg);
+    border: 1px solid var(--editor-iframe-border);
+    border-radius: 12px;
+    color: var(--editor-iframe-text);
+    font-family: 'yekan', system-ui, sans-serif;
+    // font-size: 14px;
+    line-height: 1.6;
+    width: 100%;
+
+    &-preview {
+        width: 50%;
+        height: 100%;
+    }
+
+    &-frame {
+        width: 80%;
+        aspect-ratio: 16 / 9;
+        background: var(--editor-iframe-surface);
+        border: 1px solid var(--editor-iframe-border);
+        border-radius: 8px;
+        overflow: hidden;
+
+        &[data-align='right'] {
+            margin-left: auto;
+            margin-right: 0;
+        }
+
+        &[data-align='center'] {
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        &[data-align='left'] {
+            margin-left: 0;
+            margin-right: auto;
+        }
+    }
+
+    &-view {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+
+    &-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: var(--editor-iframe-muted);
+    }
+
+    &-options {
+        width: calc((100% / 2) - 1rem);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-width: 100%;
+    }
+
+    &-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &-label {
+        color: var(--editor-iframe-muted);
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    &-segments {
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        background: var(--editor-iframe-surface);
+        border: 1px solid var(--editor-iframe-border);
+        border-radius: 8px;
+    }
+
+    &-segment {
+        flex: 1;
+        padding: 4px 8px;
+        background: transparent;
+        border: 0;
+        border-radius: 4px;
+        color: var(--editor-iframe-muted);
+        font: inherit;
+        cursor: pointer;
+        transition:
+            background-color var(--editor-iframe-fast) var(--editor-iframe-ease),
+            color var(--editor-iframe-fast) var(--editor-iframe-ease);
+
+        &:hover {
+            color: var(--editor-iframe-text);
+        }
+
+        &[aria-pressed='true'] {
+            background: var(--editor-iframe-accent);
+            color: var(--editor-iframe-on-accent);
+            font-weight: 600;
+        }
+    }
+
+    &-input {
+        width: 100%;
+        padding: 8px 12px;
+        background: var(--editor-iframe-surface);
+        border: 1px solid var(--editor-iframe-border);
+        border-radius: 8px;
+        color: var(--editor-iframe-text);
+        font: inherit;
+        transition: border-color var(--editor-iframe-fast)
+            var(--editor-iframe-ease);
+
+        &::placeholder {
+            color: var(--editor-iframe-muted);
+        }
+
+        &:focus {
+            border-color: var(--editor-iframe-accent);
+            outline: none;
+        }
+
+        &[data-ltr] {
+            text-align: left;
+        }
+    }
+
+    &-checks {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+
+        input {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            accent-color: var(--editor-iframe-accent);
+            cursor: pointer;
+        }
+    }
+
+    &-segment:focus-visible,
+    &-check input:focus-visible {
+        outline: 2px solid var(--editor-iframe-accent);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        --editor-iframe-fast: 0ms;
+    }
+
+    textarea {
+        direction: ltr;
+        resize: vertical;
+    }
+}

@@ -1,34 +1,18 @@
 import { Component, createSignal, Show } from 'solid-js'
-
-// import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, XIcon } from 'icons'
-// import { produce } from 'solid-js/store'
-// import { setStore } from './store'
 import './style/image.scss'
-
 import * as a from 'abi'
-// import { DEFAULT_BLOCKS } from 'shared/def'
-// import { RecordPicker } from 'comps/record-picker'
-// import { record_url } from 'shared'
-
 import { createEffect } from 'solid-js'
-import { make_set_attr } from './store'
 import { createStore } from 'solid-js/store'
 import { record_url } from 'shared'
 import { RecordPicker } from 'comps/record-picker'
-
-// import './editor-image-block.scss'
+import { EditorBlockProps } from '.'
 
 type BlogImage = Extract<a.ContentBlock, { kind: 'image' }>
 
 type InnerProps = {
     block: BlogImage
-    on_change: (patch: Partial<BlogImage>) => void
+    update: EditorBlockProps<BlogImage>['update']
     on_pick_file: () => void
-}
-
-type Props = {
-    idx: number
-    block: BlogImage
 }
 
 type AlignOption = { value: a.ContentAlign; label: string }
@@ -51,15 +35,13 @@ const HINT_ALT = 'برای کاربران نابینا و زمانی که تصو
 const HINT_URL_LOCKED = 'برای ویرایش نشانی، ابتدا فایل را جدا کنید'
 const PLACEHOLDER_URL = 'https://'
 
-export const EditorImageBlock: Component<Props> = P => {
+export const EditorImageBlock: Component<EditorBlockProps<BlogImage>> = P => {
     type State = {
         picking: boolean
     }
     const [state, setState] = createStore<State>({
         picking: false,
     })
-
-    const set_attr = make_set_attr<Props['block']>(P.idx)
 
     return (
         <>
@@ -69,12 +51,15 @@ export const EditorImageBlock: Component<Props> = P => {
                 onSelect={r => {
                     setState('picking', false)
                     if (!r) return
-                    set_attr(_ => ({ url: record_url(r), record_id: r.id }))
+                    P.update(b => {
+                        b.url = record_url(r)
+                        b.record_id = r.id
+                    })
                 }}
             />
             <EditorImageBlockInner
                 block={P.block}
-                on_change={b => set_attr(() => b)}
+                update={P.update}
                 on_pick_file={() => setState('picking', true)}
             />
         </>
@@ -99,21 +84,24 @@ const EditorImageBlockInner: Component<InnerProps> = P => {
             : id.toLocaleString('fa-IR', { useGrouping: false })
     }
 
-    const patch = (next: Partial<BlogImage>) => P.on_change(next)
-
     const on_alt_input = (
         e: InputEvent & { currentTarget: HTMLInputElement }
     ) => {
-        patch({ alt: e.currentTarget.value })
+        P.update(b => {
+            b.alt = e.currentTarget.value
+        })
     }
 
     const on_url_input = (
         e: InputEvent & { currentTarget: HTMLInputElement }
     ) => {
-        patch({ url: e.currentTarget.value, record_id: null })
+        P.update(b => {
+            b.url = e.currentTarget.value
+            b.record_id = null
+        })
     }
 
-    const detach_record = () => patch({ record_id: null })
+    const detach_record = () => P.update(b => (b.record_id = null))
 
     return (
         <div class='editor-image-block' dir='rtl'>
@@ -148,7 +136,7 @@ const EditorImageBlockInner: Component<InnerProps> = P => {
                             type='button'
                             class='eib-align-btn'
                             aria-pressed={P.block.align === opt.value}
-                            onClick={() => patch({ align: opt.value })}
+                            onClick={() => P.update(b => (b.align = opt.value))}
                         >
                             {opt.label}
                         </button>
