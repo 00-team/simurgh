@@ -282,7 +282,7 @@ type BlogProps = {
 }
 const Blogs: Component<BlogProps> = P => {
     type State = {
-        blogs: a.Blog[]
+        blogs: a.BlogItem[]
     }
     const [state, setState] = createStore<State>({
         blogs: [],

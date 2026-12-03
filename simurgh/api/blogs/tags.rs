@@ -16,9 +16,9 @@ use crate::state::SimurghDb;
 async fn r_list(blog: Blog, db: Data<SimurghDb>) -> Jorp<Vec<BlogTag>> {
     let result = sqlx::query_as! {
         BlogTag,
-        "select * from blog_tags where id in
+        "select * from blog_tags where project = ? and id IN
             (select tag from blog_tag where blog = ?)",
-        blog.id
+        blog.project, blog.id
     }
     .fetch_all(&db.sql)
     .await?;

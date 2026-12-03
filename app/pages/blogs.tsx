@@ -17,7 +17,7 @@ import * as a from 'abi'
 
 export default () => {
     type State = {
-        blogs: a.Blog[]
+        blogs: a.BlogItem[]
         page: number
     }
 
@@ -100,7 +100,7 @@ export default () => {
 
 type BlogProps = {
     pid: number
-    b: a.Blog
+    b: a.BlogItem
 }
 const Blog: Component<BlogProps> = P => {
     const nav = useNavigate()

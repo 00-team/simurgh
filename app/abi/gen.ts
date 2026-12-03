@@ -50,10 +50,14 @@ export type BlogCategory = { count:(number),detail:(string),id:(number),label:(s
 export const BLOG_CATEGORY_DEF: BlogCategory = {count:(0),detail:(''),id:(0),label:(''),project:(0),slug:(''),};
 export type BlogCategoryUpdateBody = { detail:(string),label:(string),slug:(string), };
 export const BLOG_CATEGORY_UPDATE_BODY_DEF: BlogCategoryUpdateBody = {detail:(''),label:(''),slug:(''),};
-export type BlogSSRR = { blog:Blog,html:(string), };
-export const BLOG_S_S_R_R_DEF: BlogSSRR = {blog:BLOG_DEF,html:(''),};
 export type BlogTag = { count:(number),detail:(string),id:(number),label:(string),project:(number),slug:(string), };
 export const BLOG_TAG_DEF: BlogTag = {count:(0),detail:(''),id:(0),label:(''),project:(0),slug:(''),};
+export type BlogInfo = { blog:Blog,category?:((BlogCategory | null)),tags:((BlogTag[])), };
+export const BLOG_INFO_DEF: BlogInfo = {blog:BLOG_DEF,tags:([]),};
+export type BlogItem = { author?:(((number) | null)),category?:(((number) | null)),created_at:(number),detail:(string),id:(number),project:(number),publish_at?:(((number) | null)),read_time:(number),slug:(string),thumbnail?:(((number) | null)),thumbnail_url?:(((string) | null)),title:(string),updated_at:(number), };
+export const BLOG_ITEM_DEF: BlogItem = {created_at:(0),detail:(''),id:(0),project:(0),read_time:(0),slug:(''),title:(''),updated_at:(0),};
+export type BlogSSRR = { blog:Blog,html:(string), };
+export const BLOG_S_S_R_R_DEF: BlogSSRR = {blog:BLOG_DEF,html:(''),};
 export type BlogTagAddBody = { tag:(number), };
 export const BLOG_TAG_ADD_BODY_DEF: BlogTagAddBody = {tag:(0),};
 export type BlogTagUpdateBody = { detail:(string),label:(string),slug:(string), };
@@ -453,15 +457,15 @@ export async function api_projects_patch (params: {pid:(number),}, body: Project
 List
 
 */
-export async function api_projects_blog_categories_list (params: {pid:(number),page:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((BlogCategory[]))>> {
-    let { pid,page } = params;
+export async function api_projects_blog_categories_list (params: {pid:(number),page:(number),label?:(((string) | null)),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((BlogCategory[]))>> {
+    let { pid,page,label } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
         url: `/api/projects/${pid}/blog-categories/`,
         method: 'GET',
-        params: { page },
+        params: { page,label },
         headers: {  ...ovh },
         data,
         ...override
@@ -608,15 +612,15 @@ export async function api_projects_blog_categories_patch (params: {pid:(number),
 List
 
 */
-export async function api_projects_blog_tags_list (params: {pid:(number),page:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((BlogTag[]))>> {
-    let { pid,page } = params;
+export async function api_projects_blog_tags_list (params: {pid:(number),page:(number),label?:(((string) | null)),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((BlogTag[]))>> {
+    let { pid,page,label } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
         url: `/api/projects/${pid}/blog-tags/`,
         method: 'GET',
-        params: { page },
+        params: { page,label },
         headers: {  ...ovh },
         data,
         ...override
@@ -763,15 +767,15 @@ export async function api_projects_blog_tags_patch (params: {pid:(number),btid:(
 List
 
 */
-export async function api_projects_blogs_list (params: {pid:(number),page:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((Blog[]))>> {
-    let { pid,page } = params;
+export async function api_projects_blogs_list (params: {pid:(number),page:(number),title?:(((string) | null)),tag?:(((number) | null)),category?:(((number) | null)),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<((BlogItem[]))>> {
+    let { pid,page,title,tag,category } = params;
     let data = void 0;
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
         url: `/api/projects/${pid}/blogs/`,
         method: 'GET',
-        params: { page },
+        params: { page,title,tag,category },
         headers: {  ...ovh },
         data,
         ...override
@@ -781,13 +785,13 @@ export async function api_projects_blogs_list (params: {pid:(number),page:(numbe
         r: r.clone(), p,
         status: r.status,
         body: await r.json(),
-        ok(): this is ud.Ok<((Blog[]))> {
+        ok(): this is ud.Ok<((BlogItem[]))> {
             return this.status == 200
         },
         err(): this is ud.Err {
             return !this.ok()
         },
-    } as ud.Result<((Blog[]))>
+    } as ud.Result<((BlogItem[]))>
 
 }
 /**
@@ -887,7 +891,7 @@ export async function api_projects_blogs_ssr_get (params: {pid:(number),slug:(st
 Get
 
 */
-export async function api_projects_blogs_get (params: {pid:(number),bid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<Blog>> {
+export async function api_projects_blogs_get (params: {pid:(number),bid:(number),}, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<BlogInfo>> {
     let { pid,bid } = params;
     let data = void 0;
     let ovh = override.headers || {};
@@ -905,13 +909,13 @@ export async function api_projects_blogs_get (params: {pid:(number),bid:(number)
         r: r.clone(), p,
         status: r.status,
         body: await r.json(),
-        ok(): this is ud.Ok<Blog> {
+        ok(): this is ud.Ok<BlogInfo> {
             return this.status == 200
         },
         err(): this is ud.Err {
             return !this.ok()
         },
-    } as ud.Result<Blog>
+    } as ud.Result<BlogInfo>
 
 }
 /**

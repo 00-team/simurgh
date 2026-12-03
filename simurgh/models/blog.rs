@@ -57,6 +57,24 @@ pub struct Blog {
     pub thumbnail_url: Option<String>,
 }
 
+#[derive(Debug, sqlx::FromRow, Default, Clone)]
+#[derive(serde::Serialize, utoipa::ToSchema)]
+pub struct BlogItem {
+    pub id: i64,
+    pub slug: String,
+    pub author: Option<i64>,
+    pub project: i64,
+    pub category: Option<i64>,
+    pub created_at: i64,
+    pub updated_at: i64,
+    pub publish_at: Option<i64>,
+    pub title: String,
+    pub detail: String,
+    pub read_time: i64,
+    pub thumbnail: Option<i64>,
+    pub thumbnail_url: Option<String>,
+}
+
 super::from_request_under_project!(Blog, "blogs");
 super::from_request_under_project!(BlogCategory, "blog_categories");
 super::from_request_under_project!(BlogTag, "blog_tags");

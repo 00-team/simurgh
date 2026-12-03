@@ -8,7 +8,7 @@ use crate::config::Config;
 use crate::docs::UpdatePaths;
 use crate::models::blog::BlogCategory;
 use crate::models::project::Project;
-use crate::models::{Horp, Jorp, ListInput};
+use crate::models::{Horp, Jorp};
 use crate::state::SimurghDb;
 use crate::utils;
 use crate::utils::CutOff;
@@ -22,22 +22,30 @@ use crate::utils::CutOff;
 )]
 pub struct ApiDoc;
 
+#[derive(serde::Deserialize, utoipa::IntoParams)]
+pub struct BlogCategoryListInput {
+    #[param(example = 0)]
+    pub page: u32,
+    pub label: Option<String>,
+}
+
 #[utoipa::path(
     get,
-    params(("pid" = i64, Path), ListInput),
+    params(("pid" = i64, Path), BlogCategoryListInput),
     responses((status = 200, body = Vec<BlogCategory>))
 )]
 /// List
 #[get("/")]
 async fn r_list(
-    project: Project, q: Query<ListInput>, db: Data<SimurghDb>,
+    project: Project, q: Query<BlogCategoryListInput>, db: Data<SimurghDb>,
 ) -> Jorp<Vec<BlogCategory>> {
     let offset = q.page * 32;
     let result = sqlx::query_as! {
         BlogCategory,
-        "select * from blog_categories where project = ?
-            order by id desc limit 32 offset ?",
-        project.id, offset
+        "select * from blog_categories where project = ?1
+            and (?3 is null or label like ?3)
+            order by id desc limit 32 offset ?2",
+        project.id, offset, q.label
     }
     .fetch_all(&db.sql)
     .await?;

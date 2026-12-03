@@ -8,13 +8,13 @@ use utoipa::{OpenApi, ToSchema};
 
 use crate::config::Config;
 use crate::docs::UpdatePaths;
-use crate::models::blog::Blog;
+use crate::models::blog::{Blog, BlogCategory, BlogItem, BlogTag};
 use crate::models::content::render::content_render;
 use crate::models::content::{ContentBlock, content_usages};
 use crate::models::project::Project;
 use crate::models::record::RecordKind;
 use crate::models::user::User;
-use crate::models::{Horp, Jorp, JsonStr, ListInput};
+use crate::models::{Horp, Jorp, JsonStr};
 use crate::state::SimurghDb;
 use crate::utils::CutOff;
 use crate::{dar, utils};
@@ -36,22 +36,34 @@ pub mod tags;
 )]
 pub struct ApiDoc;
 
+#[derive(serde::Deserialize, utoipa::IntoParams)]
+pub struct BlogListInput {
+    #[param(example = 0)]
+    pub page: u32,
+    pub title: Option<String>,
+    pub tag: Option<i64>,
+    pub category: Option<i64>,
+}
+
 #[utoipa::path(
     get,
-    params(("pid" = i64, Path), ListInput),
-    responses((status = 200, body = Vec<Blog>))
+    params(("pid" = i64, Path), BlogListInput),
+    responses((status = 200, body = Vec<BlogItem>))
 )]
 /// List
 #[get("/")]
 async fn r_list(
-    project: Project, q: Query<ListInput>, db: Data<SimurghDb>,
-) -> Jorp<Vec<Blog>> {
-    let offset = q.offset();
+    project: Project, q: Query<BlogListInput>, db: Data<SimurghDb>,
+) -> Jorp<Vec<BlogItem>> {
+    let offset = q.page * 32;
     let result = sqlx::query_as! {
-        Blog,
-        "select * from blogs where
-            project = ? order by id desc limit 32 offset ?",
-        project.id, offset
+        BlogItem,
+        "select * from blog_items where project = ?1
+            and (?3 is null or title like ?3)
+            and (?4 is null or category like ?4)
+            and (?5 is null or id in (select blog from blog_tag where tag = ?5))
+            order by id desc limit 32 offset ?2",
+        project.id, offset, q.title, q.category, q.tag
     }
     .fetch_all(&db.sql)
     .await?;
@@ -101,15 +113,39 @@ async fn r_add(
     Ok(Json(blog))
 }
 
+#[derive(serde::Serialize, utoipa::ToSchema)]
+struct BlogInfo {
+    blog: Blog,
+    tags: Vec<BlogTag>,
+    category: Option<BlogCategory>,
+}
+
 #[utoipa::path(
     get,
     params(("pid" = i64, Path), ("bid" = i64, Path)),
-    responses((status = 200, body = Blog))
+    responses((status = 200, body = BlogInfo))
 )]
 /// Get
 #[get("/{bid}/")]
-async fn r_get(blog: Blog) -> Jorp<Blog> {
-    Ok(Json(blog))
+async fn r_get(blog: Blog, db: Data<SimurghDb>) -> Jorp<BlogInfo> {
+    let tags = sqlx::query_as! {
+        BlogTag,
+        "select * from blog_tags where project = ? and
+            id IN (select tag from blog_tag where blog = ?)",
+        blog.project, blog.id
+    }
+    .fetch_all(&db.sql)
+    .await?;
+
+    let category = sqlx::query_as! {
+        BlogCategory,
+        "select * from blog_categories where id = ?",
+        blog.category
+    }
+    .fetch_optional(&db.sql)
+    .await?;
+
+    Ok(Json(BlogInfo { blog, tags, category }))
 }
 
 #[derive(Deserialize, ToSchema)]

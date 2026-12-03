@@ -1,4 +1,4 @@
-import { A } from '@solidjs/router'
+import { A, useParams } from '@solidjs/router'
 import { Editable, ThemeSwtich } from 'comps'
 import { ArrowIcon, LogoGood, LogoutIcon, ProjectIcon } from 'icons'
 import { createEffect, Show } from 'solid-js'
@@ -8,6 +8,8 @@ import './style/sidebar.scss'
 import * as a from 'abi'
 
 export default () => {
+    const params = useParams()
+
     return (
         <div class='sidebar-fnd'>
             <A class='logo' href='/'>
@@ -16,6 +18,15 @@ export default () => {
             <User />
             <ThemeSwtich />
             <div class='links title_smaller'>
+                <Show when={params.pid}>
+                    <A href={'/projects/' + params.pid}>
+                        <div class='holder'>
+                            <ProjectIcon />
+                            پروژه
+                        </div>
+                        <ArrowIcon />
+                    </A>
+                </Show>
                 <A href='/projects/'>
                     <div class='holder'>
                         <ProjectIcon />

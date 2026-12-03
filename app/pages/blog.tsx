@@ -21,6 +21,7 @@ import './style/blog.scss'
 
 import * as a from 'abi'
 import { RecordPicker } from 'comps/record-picker'
+import { TagPicker } from 'comps/tag-picker'
 
 const WORD_PRE_SECONDS = 2.69
 
@@ -35,10 +36,12 @@ export default () => {
         edit: a.BlogUpdateBody
         edit_thumbnail_url?: string
         select_thumbnail: boolean
+        pick_tags: boolean
     }
     const [state, setState] = createStore<State>({
         blog: { ...a.BLOG_DEF },
         select_thumbnail: false,
+        pick_tags: true,
         // get blog_status() {
         //     let b: a.Blog = this.blog
         //     if (b.publish_at == null || b.publish_at > local_now())
@@ -167,6 +170,16 @@ export default () => {
 
     return (
         <div class='blog-fnd'>
+            <TagPicker
+                open={state.pick_tags}
+                onSelect={t =>
+                    setState(
+                        produce(s => {
+                            s.pick_tags = false
+                        })
+                    )
+                }
+            />
             <RecordPicker
                 open={state.select_thumbnail}
                 kind='photo'
