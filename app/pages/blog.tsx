@@ -22,6 +22,7 @@ import './style/blog.scss'
 import * as a from 'abi'
 import { RecordPicker } from 'comps/record-picker'
 import { TagPicker } from 'comps/tag-picker'
+import { CategoryPicker } from 'comps/category-picker'
 
 const WORD_PRE_SECONDS = 2.69
 
@@ -33,6 +34,7 @@ export default () => {
         edit_thumbnail_url?: string
         select_thumbnail: boolean
         pick_tags: boolean
+        pick_cat: boolean
         tags: a.BlogTag[]
         category: a.BlogCategory | null
     }
@@ -42,6 +44,7 @@ export default () => {
         select_thumbnail: false,
         category: null,
         pick_tags: false,
+        pick_cat: false,
         editing: false,
         edit: { ...a.BLOG_UPDATE_BODY_DEF },
     })
@@ -179,6 +182,21 @@ export default () => {
                 blog_id={state.blog.id}
                 onClose={() => setState('pick_tags', false)}
                 onSave={fetch_tags}
+            />
+            <CategoryPicker
+                open={state.pick_cat}
+                onSelect={cat => {
+                    setState(
+                        produce(s => {
+                            s.pick_cat = false
+                            if (cat) {
+                                s.edit.category = cat.id
+                                s.category = cat
+                            }
+                        })
+                    )
+                }}
+                selected={state.edit.category || null}
             />
             <RecordPicker
                 open={state.select_thumbnail}
@@ -337,7 +355,12 @@ export default () => {
                             <span>{state.category!.label}</span>
                         </Show>
                         <Show when={state.editing}>
-                            <button class='styled'>ویرایش دسته بندی</button>
+                            <button
+                                class='styled'
+                                onClick={() => setState('pick_cat', true)}
+                            >
+                                ویرایش دسته بندی
+                            </button>
                         </Show>
                     </div>
 
@@ -349,8 +372,8 @@ export default () => {
                             value={
                                 state.edit.publish_at
                                     ? fmt_date_input(
-                                        new Date(state.edit.publish_at * 1e3)
-                                    )
+                                          new Date(state.edit.publish_at * 1e3)
+                                      )
                                     : void 0
                             }
 
@@ -425,10 +448,10 @@ export default () => {
                                 value={state.edit.detail}
                                 rows={
                                     state.edit.detail.split('\n').length + 1 <
-                                        10
+                                    10
                                         ? 10
                                         : state.edit.detail.split('\n').length +
-                                        1
+                                          1
                                 }
                                 maxLength={2047}
                                 cols={50}
@@ -547,7 +570,10 @@ export default () => {
                             ))}
                         </div>
                         <Show when={state.editing}>
-                            <button class='styled' onClick={() => setState('pick_tags', true)}>
+                            <button
+                                class='styled'
+                                onClick={() => setState('pick_tags', true)}
+                            >
                                 ویرایش تگ ها
                             </button>
                         </Show>

@@ -64,10 +64,10 @@ export default () => {
         ).then(r => {
             if (r.err()) return nav('/projects/')
             setStore({
-                data: r.body.data,
-                og_data: r.body.data,
-                blog_id: r.body.id,
-                pid: r.body.project,
+                data: r.body.blog.data,
+                og_data: r.body.blog.data,
+                blog_id: r.body.blog.id,
+                pid: r.body.blog.project,
             })
         })
     })

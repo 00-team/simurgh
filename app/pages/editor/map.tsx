@@ -12,13 +12,13 @@ import { EditorBlockProps } from '.'
 
 type BlogMap = Extract<a.ContentBlock, { kind: 'map' }>
 
-// delete L.Icon.Default.prototype._getIconUrl
-L.Icon.Default.mergeOptions({
-    iconRetinaUrl:
-        'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png',
-    iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
-    shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
-})
+// delete (L.Icon.Default.prototype as any)._getIconUrl
+// L.Icon.Default.imagePath = ''
+// L.Icon.Default.mergeOptions({
+//     iconRetinaUrl: '/public/marker-icon-2x.png',
+//     iconUrl: '/public/marker-icon.png',
+//     shadowUrl: '/public/marker-shadow.png',
+// })
 
 export const EditorMapBlock: Component<EditorBlockProps<BlogMap>> = P => {
     const [marker, setMarker] = createStore({
@@ -32,10 +32,10 @@ export const EditorMapBlock: Component<EditorBlockProps<BlogMap>> = P => {
     onMount(() => {
         map = L.map('map').setView([marker.lat, marker.lng], 15)
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution:
-                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        }).addTo(map)
+        let tile = L.tileLayer(
+            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+        )
+        tile.addTo(map)
 
         update_map()
 
