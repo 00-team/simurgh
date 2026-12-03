@@ -25,34 +25,23 @@ import { TagPicker } from 'comps/tag-picker'
 
 const WORD_PRE_SECONDS = 2.69
 
-// type BlogStatus = 'draft' | 'published'
-
 export default () => {
     type State = {
         blog: a.Blog
-        // blog_status: BlogStatus
-        // edit_status: BlogStatus
         editing: boolean
         edit: a.BlogUpdateBody
         edit_thumbnail_url?: string
         select_thumbnail: boolean
         pick_tags: boolean
+        tags: a.BlogTag[]
+        category: a.BlogCategory | null
     }
     const [state, setState] = createStore<State>({
         blog: { ...a.BLOG_DEF },
+        tags: [],
         select_thumbnail: false,
-        pick_tags: true,
-        // get blog_status() {
-        //     let b: a.Blog = this.blog
-        //     if (b.publish_at == null || b.publish_at > local_now())
-        //         return 'draft'
-        //     return 'published'
-        // },
-        // get edit_status() {
-        //     let p = this.edit.publish_at
-        //     if (p == null || p > local_now()) return 'draft'
-        //     return 'published'
-        // },
+        category: null,
+        pick_tags: false,
         editing: false,
         edit: { ...a.BLOG_UPDATE_BODY_DEF },
     })
@@ -107,7 +96,11 @@ export default () => {
             { exclude_status: [404] }
         ).then(r => {
             if (r.err()) return nav('/projects/')
-            setState({ blog: r.body })
+            setState({
+                blog: r.body.blog,
+                tags: r.body.tags,
+                category: r.body.category,
+            })
         })
     })
 
@@ -118,6 +111,17 @@ export default () => {
         let r = await a.api_projects_blogs_del({ pid, bid: state.blog.id })
         if (r.err()) return
         nav(`/projects/${pid}/blogs/`)
+    }
+
+    async function fetch_tags() {
+        if (!state.blog.id) return
+
+        let r = await a.api_projects_blogs_tags_list({
+            pid: state.blog.project,
+            bid: state.blog.id,
+        })
+        if (r.err()) return
+        setState({ tags: r.body })
     }
 
     async function blog_update() {
@@ -172,13 +176,9 @@ export default () => {
         <div class='blog-fnd'>
             <TagPicker
                 open={state.pick_tags}
-                onSelect={t =>
-                    setState(
-                        produce(s => {
-                            s.pick_tags = false
-                        })
-                    )
-                }
+                blog_id={state.blog.id}
+                onClose={() => setState('pick_tags', false)}
+                onSave={fetch_tags}
             />
             <RecordPicker
                 open={state.select_thumbnail}
@@ -330,26 +330,16 @@ export default () => {
                             />
                         </Show>
                     </div>
-                    {/* <div class='row'> */}
-                    {/*     <span>وضعیت:</span> */}
-                    {/*     <Show */}
-                    {/*         when={state.editing} */}
-                    {/*         fallback={ */}
-                    {/*             <div dir='auto'> */}
-                    {/*                 {STATUS_DPY[state.blog_status][0]} */}
-                    {/*             </div> */}
-                    {/*         } */}
-                    {/*     > */}
-                    {/*         <button */}
-                    {/*             class='styled title_smaller' */}
-                    {/*             style={{ */}
-                    {/*                 '--color': STATUS_DPY[state.edit_status][1], */}
-                    {/*             }} */}
-                    {/*         > */}
-                    {/*             {STATUS_DPY[state.edit_status][0]} */}
-                    {/*         </button> */}
-                    {/*     </Show> */}
-                    {/* </div> */}
+
+                    <div class='row'>
+                        <span>دسته بندی:</span>
+                        <Show when={state.category}>
+                            <span>{state.category!.label}</span>
+                        </Show>
+                        <Show when={state.editing}>
+                            <button class='styled'>ویرایش دسته بندی</button>
+                        </Show>
+                    </div>
 
                     <div class='row'>
                         <span>منتشر در تاریخ:</span>
@@ -359,8 +349,8 @@ export default () => {
                             value={
                                 state.edit.publish_at
                                     ? fmt_date_input(
-                                          new Date(state.edit.publish_at * 1e3)
-                                      )
+                                        new Date(state.edit.publish_at * 1e3)
+                                    )
                                     : void 0
                             }
 
@@ -435,10 +425,10 @@ export default () => {
                                 value={state.edit.detail}
                                 rows={
                                     state.edit.detail.split('\n').length + 1 <
-                                    10
+                                        10
                                         ? 10
                                         : state.edit.detail.split('\n').length +
-                                          1
+                                        1
                                 }
                                 maxLength={2047}
                                 cols={50}
@@ -546,6 +536,21 @@ export default () => {
                                 </Show>
                             </Show>
                         </div>
+                    </div>
+                    <div class='row'>
+                        <span>تگ ها</span>
+                        <div class='tags'>
+                            {state.tags.map(t => (
+                                <div class='tag'>
+                                    <span>#{t.label}</span>
+                                </div>
+                            ))}
+                        </div>
+                        <Show when={state.editing}>
+                            <button class='styled' onClick={() => setState('pick_tags', true)}>
+                                ویرایش تگ ها
+                            </button>
+                        </Show>
                     </div>
                 </div>
 

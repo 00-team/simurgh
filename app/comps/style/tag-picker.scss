@@ -32,16 +32,50 @@
         box-sizing: border-box;
     }
 
-    button,
-    input {
-        font: inherit;
-        color: inherit;
-    }
-
     button:focus-visible,
     input:focus-visible {
         outline: 2px solid var(--tag-picker-hairline-strong);
         outline-offset: 2px;
+    }
+
+    &__row {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    button.tag-picker__confirm {
+        padding: 0 12px;
+        background-color: var(--tag-picker-text);
+        color: var(--tag-picker-bg);
+        border: 1px solid var(--tag-picker-hairline);
+        border-radius: 8px;
+        cursor: pointer;
+        transition:
+            background-color 120ms var(--tag-picker-ease),
+            border-color 120ms var(--tag-picker-ease);
+
+        &:hover:not(:disabled) {
+            background-color: var(--tag-picker-raised);
+            border-color: var(--tag-picker-hairline-strong);
+            color: var(--tag-picker-text);
+        }
+
+        &:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        &:disabled {
+            color: var(--tag-picker-text-muted);
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+    }
+
+    button,
+    input {
+        font: inherit;
+        color: inherit;
     }
 
     &__dialog {

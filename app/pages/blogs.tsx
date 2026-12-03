@@ -19,12 +19,16 @@ export default () => {
     type State = {
         blogs: a.BlogItem[]
         page: number
+        tag: number | null
+        category: number | null
     }
 
     const [search, setParams] = useSearchParams()
     const [state, setState] = createStore<State>({
         blogs: [],
         page: parseInt(search.page || '0') || 0,
+        tag: parseInt(search.tag || 'x') || null,
+        category: parseInt(search.category || 'x') || null,
     })
 
     const params = useParams()
@@ -38,7 +42,7 @@ export default () => {
 
     async function blog_list(page: number) {
         let r = await a.api_projects_blogs_list(
-            { pid: pidm(), page },
+            { pid: pidm(), page, tag: state.tag, category: state.category },
             { exclude_status: [404] }
         )
         if (r.err()) return nav('/projects/')

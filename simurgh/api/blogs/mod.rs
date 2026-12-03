@@ -29,7 +29,7 @@ pub mod tags;
     tags((name = "api::blogs")),
     paths(
         r_list, r_add, r_get, r_delete, r_update, r_set_data, r_sitemap,
-        tags::r_list, tags::r_add, tags::r_delete, ssr::r_list, ssr::r_get
+        tags::r_list, tags::r_set, tags::r_delete, ssr::r_list, ssr::r_get
     ),
     servers((url = "/projects/{pid}/blogs")),
     modifiers(&UpdatePaths)
@@ -384,7 +384,7 @@ pub fn router() -> Scope {
         .service(r_set_data)
         .service(r_delete)
         .service(tags::r_list)
-        .service(tags::r_add)
+        .service(tags::r_set)
         .service(tags::r_delete)
         .service(ssr::r_list)
         .service(ssr::r_get)

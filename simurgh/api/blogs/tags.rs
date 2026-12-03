@@ -1,9 +1,11 @@
+use std::collections::HashSet;
+
 use actix_web::web::{Data, Json, Path};
-use actix_web::{HttpResponse, delete, get, post};
+use actix_web::{HttpResponse, delete, get, put};
 
 use crate::models::blog::{Blog, BlogTag};
 use crate::models::project::Project;
-use crate::models::{Horp, Jorp};
+use crate::models::{Horp, Jorp, JsonStr};
 use crate::state::SimurghDb;
 
 #[utoipa::path(
@@ -27,26 +29,36 @@ async fn r_list(blog: Blog, db: Data<SimurghDb>) -> Jorp<Vec<BlogTag>> {
 }
 
 #[derive(serde::Deserialize, utoipa::ToSchema)]
-struct BlogTagAddBody {
-    tag: i64,
+struct BlogTagSetBody {
+    tags: HashSet<i64>,
 }
 
 #[utoipa::path(
-    post,
+    put,
     params(("pid" = i64, Path), ("bid" = i64, Path)),
     responses((status = 200))
 )]
-/// Tag Add
-#[post("/{bid}/tags/")]
-async fn r_add(
-    project: Project, blog: Blog, body: Json<BlogTagAddBody>,
+/// Tag Sets
+#[put("/{bid}/tags/")]
+async fn r_set(
+    project: Project, blog: Blog, body: Json<BlogTagSetBody>,
     db: Data<SimurghDb>,
 ) -> Horp {
     project.check_subscription()?;
 
     sqlx::query! {
-        "insert into blog_tag(blog, tag) values(?, ?)",
-        blog.id, body.tag
+        "delete from blog_tag where blog = ?",
+        blog.id
+    }
+    .execute(&db.sql)
+    .await?;
+
+    let tags = JsonStr(body.0.tags);
+    sqlx::query! {
+        "insert or ignore into blog_tag(blog, tag)
+            select ?, t.id from json_each(?) j
+            join blog_tags t on t.id = j.value",
+        blog.id, tags
     }
     .execute(&db.sql)
     .await?;

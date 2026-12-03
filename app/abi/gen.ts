@@ -58,8 +58,8 @@ export type BlogItem = { author?:(((number) | null)),category?:(((number) | null
 export const BLOG_ITEM_DEF: BlogItem = {created_at:(0),detail:(''),id:(0),project:(0),read_time:(0),slug:(''),title:(''),updated_at:(0),};
 export type BlogSSRR = { blog:Blog,html:(string), };
 export const BLOG_S_S_R_R_DEF: BlogSSRR = {blog:BLOG_DEF,html:(''),};
-export type BlogTagAddBody = { tag:(number), };
-export const BLOG_TAG_ADD_BODY_DEF: BlogTagAddBody = {tag:(0),};
+export type BlogTagSetBody = { tags:(((number)[])), };
+export const BLOG_TAG_SET_BODY_DEF: BlogTagSetBody = {tags:([]),};
 export type BlogTagUpdateBody = { detail:(string),label:(string),slug:(string), };
 export const BLOG_TAG_UPDATE_BODY_DEF: BlogTagUpdateBody = {detail:(''),label:(''),slug:(''),};
 export type BlogUpdateBody = { category?:(((number) | null)),detail:(string),publish_at?:(((number) | null)),read_time:(number),slug:(string),thumbnail?:(((number) | null)),title:(string), };
@@ -1043,17 +1043,17 @@ export async function api_projects_blogs_tags_list (params: {pid:(number),bid:(n
 
 }
 /**
-Tag Add
+Tag Sets
 
 */
-export async function api_projects_blogs_tags_post (params: {pid:(number),bid:(number),}, body: BlogTagAddBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
+export async function api_projects_blogs_tags_put (params: {pid:(number),bid:(number),}, body: BlogTagSetBody, override: Partial<ud.HttpxProps> = {}) : Promise<ud.Result<void>> {
     let { pid,bid } = params;
     let data = JSON.stringify(body);
     let ovh = override.headers || {};
     delete override.headers;
     let [r, p] = await ud.httpx({
         url: `/api/projects/${pid}/blogs/${bid}/tags/`,
-        method: 'POST',
+        method: 'PUT',
         params: {  },
         headers: { 'Content-Type': 'application/json', ...ovh },
         data,

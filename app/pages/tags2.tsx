@@ -1,9 +1,9 @@
-import { createEffect, createMemo, For, on, Show } from 'solid-js'
+import { createEffect, createMemo, For, on, onMount, Show } from 'solid-js'
 import './style/tags2.scss'
 
 import * as a from 'abi'
 import { createStore, produce } from 'solid-js/store'
-import { useNavigate, useParams } from '@solidjs/router'
+import { useNavigate, useParams, useSearchParams } from '@solidjs/router'
 import { ChevronRightIcon } from 'icons'
 
 export default () => {
@@ -13,6 +13,7 @@ export default () => {
         editing: TagDraft | null
         label: string
         deleting: a.BlogTag | null
+        focus: number | null
     }
     const [state, setState] = createStore<State>({
         tags: [],
@@ -20,28 +21,59 @@ export default () => {
         editing: null,
         label: '',
         deleting: null,
+        focus: null,
     })
     const params = useParams()
+    const [search, setSearch] = useSearchParams()
     const pidm = createMemo(() => Number(params.pid))
 
     async function fetch_tags() {
+        let label = state.label
+        if (label) label = '%' + label + '%'
         let r = await a.api_projects_blog_tags_list({
             page: state.page,
             pid: pidm(),
+            label: label || void 0,
         })
         if (r.err()) return
-        setState({ tags: r.body })
+        setState(
+            produce(s => {
+                s.tags = r.body
+                let f = s.tags.find(t => t.id == s.focus)
+                if (f) {
+                    s.editing = {
+                        id: f.id,
+                        label: f.label,
+                        detail: f.detail,
+                        slug: f.slug,
+                    }
+                }
+            })
+        )
+        setSearch({ page: state.page, label: label || void 0 })
     }
 
     createEffect(
         on(
-            () => [pidm(), state.page],
+            () => [pidm(), state.page, state.label],
             () => {
                 fetch_tags()
             },
             { defer: false }
         )
     )
+
+    onMount(() => {
+        let page = parseInt(search.page || '0') || 0
+        let focus = parseInt(search.id || 'x') || null
+        setState(
+            produce(s => {
+                s.page = page
+                s.label = search.label || ''
+                s.focus = focus
+            })
+        )
+    })
 
     async function tag_update() {
         if (!state.editing) return
