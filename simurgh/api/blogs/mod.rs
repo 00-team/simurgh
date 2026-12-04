@@ -379,6 +379,8 @@ pub fn router() -> Scope {
         .service(r_add)
         .service(r_list)
         .service(r_sitemap)
+        .service(ssr::r_list)
+        .service(ssr::r_get)
         .service(r_get)
         .service(r_update)
         .service(r_set_data)
@@ -386,6 +388,4 @@ pub fn router() -> Scope {
         .service(tags::r_list)
         .service(tags::r_set)
         .service(tags::r_delete)
-        .service(ssr::r_list)
-        .service(ssr::r_get)
 }

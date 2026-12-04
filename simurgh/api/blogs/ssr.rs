@@ -5,13 +5,13 @@ use cercis::html::VContent;
 use cercis::prelude::*;
 use chrono::TimeZone;
 use serde::Serialize;
-use sqlx::{Sqlite, SqlitePool};
+use sqlx::SqlitePool;
 use std::collections::{HashMap, HashSet};
 use utoipa::ToSchema;
 
 use crate::models::blog::{Blog, BlogCategory};
 use crate::models::project::Project;
-use crate::models::{AppErr, Horp, ListInput};
+use crate::models::{AppErr, Horp, JsonStr};
 use crate::state::SimurghDb;
 
 macro_rules! icon {
@@ -63,7 +63,7 @@ fn DateTime(value: i64) -> Element {
 }
 
 #[component]
-fn Multiline(value: String) -> Element {
+fn Multiline<'a>(value: &'a str) -> Element {
     let value = value.split('\n').collect::<Vec<_>>();
     let it = value.iter().enumerate().map(|(i, v)| {
         let line = v.to_string();
@@ -80,13 +80,15 @@ fn Multiline(value: String) -> Element {
 
 #[component]
 fn BlogCard(blog: Blog, cat: Option<Option<BlogCategory>>) -> Element {
+    let ts = blog.publish_at.unwrap_or(blog.created_at).max(blog.updated_at);
+
     rsx! {
         article {
-            if let Some(t) = &blog.thumbnail {
+            if let Some(t) = &blog.thumbnail_url {
                 img {
                     decode: "async",
                     loading: "lazy",
-                    src: "/simurgh-record/bt-{blog.id}-{t}",
+                    src: r"{t}",
                     alt: "{blog.title}"
                 }
             }
@@ -94,7 +96,7 @@ fn BlogCard(blog: Blog, cat: Option<Option<BlogCategory>>) -> Element {
             h2 { a { href: "/blogs/{blog.slug}/", "{blog.title}" } }
 
             if let Some(Some(cat)) = cat {
-                a { href: "/blog-categories/{cat.slug}/", "{cat.label}" }
+                a { href: "/blogs/categories/{cat.slug}/", "{cat.label}" }
             }
 
             div {
@@ -105,12 +107,12 @@ fn BlogCard(blog: Blog, cat: Option<Option<BlogCategory>>) -> Element {
                 }
                 span {
                     class:"detail-container",
-                    span { DateTime { value: blog.created_at } }
+                    span { DateTime { value: ts } }
                     CalendarDaysIcon {}
                 }
             }
 
-            p { Multiline { value: blog.detail.clone() } }
+            p { Multiline { value: &blog.detail } }
         }
     }
 }
@@ -124,23 +126,16 @@ async fn get_cats(
         return Default::default();
     }
 
-    let mut s = String::with_capacity(1024);
-    s.push_str("select * from blog_categories where project = ");
-    s.push_str(&pid.to_string());
-    s.push_str(" AND id IN (");
-
-    for id in cat_ids.iter() {
-        s.push_str(&id.to_string());
-        s.push(',');
+    let cat_ids = JsonStr(cat_ids);
+    let cats = sqlx::query_as! {
+        BlogCategory,
+        "select * from blog_categories where project = ? and id IN
+            (SELECT value FROM json_each(?))",
+        pid, cat_ids
     }
-    s.pop();
-    s.push(')');
-
-    let Ok(cats) =
-        sqlx::query_as::<Sqlite, BlogCategory>(&s).fetch_all(pool).await
-    else {
-        return Default::default();
-    };
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
 
     let mut out = HashMap::with_capacity(cats.len());
     for c in cats {
@@ -149,53 +144,73 @@ async fn get_cats(
     out
 }
 
+#[derive(serde::Deserialize, utoipa::IntoParams)]
+pub struct BlogSsrListInput {
+    #[param(example = 0)]
+    pub page: u32,
+    pub tag: Option<i64>,
+    pub category: Option<i64>,
+}
+
 #[utoipa::path(
     get,
-    params(("pid" = i64, Path, example = 1), ListInput),
+    params(("pid" = i64, Path), BlogSsrListInput),
     responses((status = 200, body = String, content_type = "text/html"))
 )]
-/// List
+/// Ssr List
 #[get("/ssr/")]
 async fn r_list(
-    project: Project, q: Query<ListInput>, db: Data<SimurghDb>,
+    project: Project, q: Query<BlogSsrListInput>, db: Data<SimurghDb>,
 ) -> Horp {
     let now = nest::sys_now() as i64;
     let offset = q.page * 32;
     let blogs = sqlx::query_as! {
         Blog,
-        "select * from blogs where project = ? AND publish_at < ?
-            order by id desc limit 32 offset ?",
-        project.id, now, offset
+        "select * from blogs where project = ?1 AND publish_at < ?2
+            and (?4 is null or category like ?4)
+            and (?5 is null or id in (select blog from blog_tag where tag = ?5))
+            order by id desc limit 32 offset ?3",
+        project.id, now, offset, q.category, q.tag
     }
     .fetch_all(&db.sql)
     .await?;
 
-    let cats = get_cats(project.id, blogs.as_slice(), &db.sql).await;
+    let cats = if q.category.is_none() {
+        get_cats(project.id, blogs.as_slice(), &db.sql).await
+    } else {
+        Default::default()
+    };
 
-    let count = sqlx::query! {
-        "select count(*) as count from blogs where
-            project = ? AND publish_at < ?",
-        project.id, now
-    }
-    .fetch_one(&db.sql)
-    .await?;
-
-    let pages = (count.count / 32) as u32;
+    let mut pages = 0u32;
     let mut pvec = Vec::<u32>::with_capacity(5);
-    if q.page > 2 {
-        pvec.push(q.page - 2)
-    }
-    if q.page > 1 {
-        pvec.push(q.page - 1)
-    }
-    if pages > 0 {
-        pvec.push(q.page);
-    }
-    if q.page + 1 < pages {
-        pvec.push(q.page + 1)
-    }
-    if q.page + 2 < pages {
-        pvec.push(q.page + 2)
+
+    if blogs.len() >= 32 {
+        let count = sqlx::query! {
+            r#"select COUNT(*) as "count!: i64" from blogs where
+                project = ?1 AND publish_at < ?2
+                and (?3 is null or category = ?3)
+                and (?4 is null or id in (select blog from blog_tag where tag = ?4))"#,
+            project.id, now, q.category, q.tag
+        }
+        .fetch_one(&db.sql)
+        .await?;
+
+        pages = (count.count / 32) as u32;
+        if q.page > 2 {
+            pvec.push(q.page - 2)
+        }
+        if q.page > 1 {
+            pvec.push(q.page - 1)
+        }
+        if pages > 0 {
+            pvec.push(q.page);
+        }
+        if q.page + 1 < pages {
+            pvec.push(q.page + 1)
+        }
+        if q.page + 2 < pages {
+            pvec.push(q.page + 2)
+        }
     }
 
     let result = rsx! {
@@ -263,12 +278,12 @@ async fn get_related<'a>(
 
     let related = sqlx::query_as! {
         Blog,
-        "select * from blogs where project = ?1 and id in (
-            select blog from blog_tag where project = ?1 AND tag in (
-                select tag from blog_tag where blog = ?2
-            )
-        ) AND publish_at < ?3 limit 3",
-        blog.project, blog.id, now
+        "select * from blogs where project = ?1 and publish_at < ?2 and (
+            id IN (select blog from blog_tag where tag in (
+                select tag from blog_tag where blog = ?3)
+            ) OR category = ?4
+        ) limit 5",
+        blog.project, now, blog.id, blog.category
     }
     .fetch_all(&db.sql)
     .await?;
@@ -308,7 +323,7 @@ struct BlogSSRR {
     params(("pid" = i64, Path), ("slug" = String, Path)),
     responses((status = 200, body = BlogSSRR))
 )]
-/// Get
+/// Ssr Get
 #[get("/ssr/{slug}/")]
 async fn r_get(
     project: Project, path: Path<(i64, String)>, db: Data<SimurghDb>,
