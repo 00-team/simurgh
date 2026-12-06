@@ -8,7 +8,6 @@ import {
     Show,
 } from 'solid-js'
 
-import { ColorPicker } from 'comps/color-picker'
 import {
     AArrowDownIcon,
     AArrowUpIcon,
@@ -36,6 +35,7 @@ type BlogText = Extract<a.ContentBlock, { kind: 'text' }>
 
 const BLOG_TEXT_GROUP_DEF: a.ContentTextGroup = {
     style: {
+        color_kind: null,
         bold: false,
         italic: false,
         underline: false,
@@ -51,7 +51,7 @@ function group_data(
 ): Omit<a.ContentTextGroup, 'content'> {
     return {
         style: {
-            color: span.style.color,
+            color_kind: span.dataset.color as a.ColorKind,
             bold: span.classList.contains('bold'),
             italic: span.classList.contains('italic'),
             underline: span.classList.contains('underline'),
@@ -194,8 +194,11 @@ export const EditorTextBlock: Component<Props> = P => {
                     {P.block.groups.map((g, i) => (
                         <span
                             data-url={g.url}
+                            data-color={g.style.color_kind}
                             style={{
-                                color: g.style.color || void 0,
+                                color: g.style.color_kind
+                                    ? `var(--simurgh-${g.style.color_kind})`
+                                    : void 0,
                                 'font-size':
                                     g.style.font_size &&
                                     g.style.font_size + 'px',
@@ -398,7 +401,7 @@ const Actions: Component<ActionsProps> = P => {
         P.bp.update(b => {
             let g = b.groups[P.ag]
             b.groups[P.ag] = {
-                ...BLOG_TEXT_GROUP_DEF,
+                style: { ...BLOG_TEXT_GROUP_DEF.style },
                 content: [...g.content],
             }
         })
@@ -469,8 +472,8 @@ const Actions: Component<ActionsProps> = P => {
                 <div class='actions-row'>
                     <div class='actions-wrapper no-overflow'>
                         <ColorButton
-                            color={P.group!.style.color || void 0}
-                            setColor={color => set_style({ color })}
+                            color={P.group!.style.color_kind || void 0}
+                            setColor={color_kind => set_style({ color_kind })}
                         />
                         <FontSizeButton
                             onClick={() => update_font_size(1)}
@@ -714,8 +717,8 @@ const LinkButton: Component<LinkButtonProps> = P => {
 }
 
 type ColorButtonProps = {
-    color?: string
-    setColor(color?: string): void
+    color?: a.ColorKind
+    setColor(color?: a.ColorKind): void
 }
 const ColorButton: Component<ColorButtonProps> = P => {
     const [show, setShow] = createSignal(false)
@@ -731,11 +734,22 @@ const ColorButton: Component<ColorButtonProps> = P => {
             >
                 <PaletteIcon />
             </button>
-            <ColorPicker
-                show={show()}
-                onChange={P.setColor}
-                default={P.color}
-            />
+            <Show when={show()}>
+                <div class='color-btn-grid'>
+                    {a.COLOR_KIND.map(ck => (
+                        <button
+                            class='color-btn-select'
+                            classList={{ active: P.color == ck }}
+                            style={{
+                                'background-color': `var(--simurgh-${ck})`,
+                            }}
+                            onClick={() =>
+                                P.setColor(P.color == ck ? void 0 : ck)
+                            }
+                        ></button>
+                    ))}
+                </div>
+            </Show>
         </div>
     )
 }
