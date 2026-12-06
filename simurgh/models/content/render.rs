@@ -84,11 +84,11 @@ pub fn content_render(data: &[ContentBlock], lvl: u32) -> String {
                 }
             }
         },
-        ContentBlock::LayoutFlex { 
+        ContentBlock::LayoutFlex {
             flex_wrap, flex_direction,
             align_items, justify_content, gap, children
         } => {
-            let chs = content_render(&children, lvl+1);
+            let chs = content_render(children, lvl+1);
 
             rsx! {
                 div {

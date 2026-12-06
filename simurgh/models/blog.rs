@@ -103,7 +103,7 @@ super::from_request_under_project!(Blog, "blogs");
 super::from_request_under_project!(BlogCategory, "blog_categories");
 super::from_request_under_project!(BlogTag, "blog_tags");
 
-pub fn blog_get_toc(data: &mut Vec<ContentBlock>) -> Vec<TocList> {
+pub fn blog_get_toc(data: &mut [ContentBlock]) -> Vec<TocList> {
     let mut toc = Vec::with_capacity(data.len());
     let mut last_head: Option<TocList> = None;
     let mut used_head_ids = HashSet::with_capacity(data.len());

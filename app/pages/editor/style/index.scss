@@ -234,6 +234,10 @@
                 width: 100%;
                 text-align: center;
                 padding: 0 1rem;
+                min-height: 150px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
             }
 
             .block {
