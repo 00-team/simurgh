@@ -7,7 +7,7 @@ use chrono::TimeZone;
 use sqlx::SqlitePool;
 use std::collections::{HashMap, HashSet};
 
-use crate::models::blog::{Blog, BlogCategory};
+use crate::models::blog::{Blog, BlogCategory, BlogTag};
 use crate::models::project::Project;
 use crate::models::{AppErr, Horp, Jorp, JsonStr};
 use crate::state::SimurghDb;
@@ -50,7 +50,7 @@ fn ReadTime(value: i64) -> Element {
 }
 
 #[component]
-fn DateTime(value: i64) -> Element {
+fn DateTime<'a>(value: i64, itemprop: &'a str) -> Element {
     let dt =
         chrono::Local.timestamp_opt(*value, 0).latest().unwrap_or_default();
     // .map(|v| v.format("%F").to_string())
@@ -59,7 +59,13 @@ fn DateTime(value: i64) -> Element {
     let iso = dt.format("%Y-%m-%dT%H:%M:%S%:z").to_string();
     let fmt = dt.format("%F").to_string();
 
-    rsx! { time { datetime: "{iso}", "{fmt}" } }
+    rsx! {
+        time {
+            datetime: "{iso}",
+            itemprop: "{itemprop}",
+            "{fmt}"
+        }
+    }
 }
 
 #[component]
@@ -115,7 +121,7 @@ fn BlogCard<'a>(blog: &'a Blog, cat: &'a BlogCategory) -> Element {
                 }
                 p {
                     class: "simurgh-card__meta",
-                    DateTime { value: ts }
+                    DateTime { value: ts, itemprop: "" }
                 }
             }
         }
@@ -383,6 +389,15 @@ async fn r_get(
     .fetch_one(&db.sql)
     .await?;
 
+    let tags = sqlx::query_as! {
+        BlogTag,
+        "select * from blog_tags where project = ? and id in
+            (select tag from blog_tag where blog = ?)",
+        blog.project, blog.id
+    }
+    .fetch_all(&db.sql)
+    .await?;
+
     let pubdate = blog.publish_at.unwrap_or(blog.created_at);
 
     // let preview = VContent::new(&blog.html).raw(true);
@@ -391,6 +406,10 @@ async fn r_get(
 
     let related_it =
         related.iter().filter_map(|b| cats.get(&b.category).map(|c| (b, c)));
+
+    let read_timem = blog.read_time / 60;
+    let tags_keyword =
+        tags.iter().map(|t| t.label.clone()).collect::<Vec<_>>().join(",");
 
     #[component]
     fn BreadcrumbItem<'a>(
@@ -411,6 +430,23 @@ async fn r_get(
                     span { itemprop: "name", name }
                 }
                 meta { itemprop: "position", content: "{pos}" }
+            }
+        }
+    }
+
+    #[component]
+    fn MetaItem<'a>(label: &'a str, children: Element<'a>) -> Element {
+        rsx! {
+            div {
+                class: "simurgh-meta__item",
+                dt {
+                    class: "simurgh-meta__label",
+                    "{label}"
+                }
+                dd {
+                    class: "simurgh-meta__value",
+                    children
+                }
             }
         }
     }
@@ -444,6 +480,160 @@ async fn r_get(
                     }
                 }
 
+                article {
+                    class: "simurgh-article",
+                    itemscope: true,
+                    itemtype: "https://schema.org/BlogPosting",
+
+                    meta { itemprop: "inLanguage", content: "fa" }
+                    meta { itemprop: "timeRequired", content: "PT{read_timem}M" }
+                    if !tags_keyword.is_empty() {
+                        meta { itemprop: "keywords", content: "{tags_keyword}" }
+                    }
+
+                    header {
+                        class: "simurgh-article-header",
+                        a {
+                            class: "simurgh-article-header__category",
+                            href: "/blogs/categories/{category.slug}",
+                            span { itemprop: "articleSection", "{category.label}" }
+                        }
+
+                        h1 {
+                            class: "simurgh-article-header__title",
+                            itemprop: "headline",
+                            "{blog.title}"
+                        }
+
+
+                        p {
+                            class: "simurgh-article-header__description",
+                            itemprop: "description",
+                            "{blog.detail}"
+                        }
+
+                        dl {
+                            class: "simurgh-meta",
+
+                            MetaItem {
+                                label: "تاریخ انتشار",
+                                DateTime { value: pubdate, itemprop: "datePublished" }
+                            }
+
+                            MetaItem {
+                                label: "آخرین به‌روزرسانی",
+                                DateTime { value: pubdate, itemprop: "dateModified" }
+                            }
+
+                            MetaItem {
+                                label: "زمان مطالعه",
+                                "{read_timem} دقیقه"
+                            }
+                        }
+
+                        if let Some(tu) = &blog.thumbnail_url {
+                            figure {
+                                class: "simurgh-article-header__figure",
+                                img {
+                                    class: "simurgh-article-header__image",
+                                    src: "{tu}",
+                                    alt: "{blog.title}",
+                                    width: "1280",
+                                    height: "720",
+                                    fetchpriority: "high",
+                                    decoding: "async",
+                                    itemprop: "image",
+                                }
+                            }
+                        }
+                    }
+
+
+                    div {
+                        class: "simurgh-article-body",
+
+                        nav {
+                            class: "simurgh-toc",
+                            "aria-labelledby": "simurgh-toc-title",
+
+                            h2 {
+                                class: "simurgh-toc__title",
+                                id: "simurgh-toc-title",
+                                "فهرست مطالب"
+                            }
+                            ol {
+                                class: "simurgh-toc__list",
+                                for item in blog.table_of_content.iter() {
+                                li {
+                                    class: "simurgh-toc__item",
+                                    a {
+                                        class: "simurgh-toc__link",
+                                        href: "#{item.id}",
+                                        "{item.label}"
+                                    }
+
+                                    if !item.children.is_empty() {
+                                    ol {
+                                        class: "simurgh-toc__sublist",
+                                        for child in item.children.iter() {
+                                        li { 
+                                            class: "simurgh-toc__item",
+                                            a {
+                                                class: "simurgh-toc__link simurgh-toc__link--sub",
+                                                href: "#{child.id}",
+                                                "{child.label}"
+                                            }
+                                        }
+                                    }
+                                    }
+                                }
+                                }
+                                }
+                            }
+                        }
+
+                        div {
+                            class: "simurgh-prose",
+                            itemprop: "articleBody",
+
+                            r"{blog.html}"
+                        }
+                    }
+
+                    if !tags.is_empty() {
+                    footer {
+                        class: "simurgh-article-footer",
+                        section {
+                            class: "simurgh-tags",
+                            "aria-labelledby": "simurgh-tags-title",
+                            h2 {
+                                class: "simurgh-section-title",
+                                id: "simurgh-tags-title",
+                                "برچسب‌ها"
+                            }
+                            ul {
+                                class: "simurgh-tags__list",
+                                for tag in tags {
+                                    li {
+                                        class: "simurgh-tags__item",
+                                        a {
+                                            class: "simurgh-tags__link",
+                                            href: "/blogs/tags/{tag.slug}",
+                                            rel: "tag",
+                                            "{tag.label}"
+                                            span {
+                                                class: "simurgh-tags__count",
+                                                "{tag.count}"
+                                                span { class: "simurgh-sr-only", " نوشته" }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    }
+                }
 
                 section {
                     class: "simurgh-related",

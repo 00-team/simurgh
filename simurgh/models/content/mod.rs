@@ -4,10 +4,42 @@ pub mod render;
 mod utils;
 pub use utils::*;
 
+#[derive(Debug, Clone)]
+#[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ColorKind {
+    Red,
+    Blue,
+    Green,
+    Purple,
+    Yellow,
+    Cyan,
+    Pink,
+    Orange,
+    Gray,
+}
+
+impl ColorKind {
+    pub fn as_css_var(&self) -> &'static str {
+        match self {
+            Self::Red => "var(--simurgh-red)",
+            Self::Blue => "var(--simurgh-blue)",
+            Self::Green => "var(--simurgh-green)",
+            Self::Purple => "var(--simurgh-purple)",
+            Self::Yellow => "var(--simurgh-yellow)",
+            Self::Cyan => "var(--simurgh-cyan)",
+            Self::Pink => "var(--simurgh-pink)",
+            Self::Orange => "var(--simurgh-orange)",
+            Self::Gray => "var(--simurgh-gray)",
+        }
+    }
+}
+
 #[derive(Debug, Default, Clone)]
 #[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
 pub struct ContentStyle {
-    pub color: Option<String>,
+    #[serde(default)]
+    pub color_kind: Option<ColorKind>,
     pub bold: bool,
     pub italic: bool,
     pub underline: bool,
@@ -31,8 +63,8 @@ impl ContentStyle {
 
         rule!("font-size", &self.font_size.to_string(), "px");
 
-        if let Some(color) = &self.color {
-            rule!("color", color);
+        if let Some(color) = &self.color_kind {
+            rule!("color", color.as_css_var());
         }
 
         if let Some(ff) = &self.font_family {
@@ -144,6 +176,8 @@ pub enum ContentBlock {
         content: String,
         dir: ContentDirection,
         align: ContentAlign,
+        #[serde(default)]
+        id: String,
     },
     Text {
         dir: ContentDirection,

@@ -173,6 +173,7 @@ create table blogs_new (
     publish_at integer,
     title text not null default '',
     detail text not null default '',
+    table_of_content text not null default '[]',
     html text not null default '',
     data text not null default '[]',
     read_time integer not null default 0,

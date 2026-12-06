@@ -31,6 +31,7 @@ impl Project {
         Ok(())
     }
 
+    #[allow(unused)]
     pub fn check_soft_subscription(&self) -> Result<(), AppErr> {
         if self.subscription_until + Config::SUBSCRIPTION_TOLERANCE
             < nest::sys_now() as i64

@@ -18,16 +18,16 @@ pub fn content_render(data: &[ContentBlock], lvl: u32) -> String {
                 }
             }
         }
-        ContentBlock::Heading { dir, align, level, content } => {
+        ContentBlock::Heading { dir, align, level, content, id } => {
             let style = format!("direction: {dir};text-align: {align}");
             match level {
-                1 => rsx! { h1 { style: "{style}", "{content}" } },
-                2 => rsx! { h2 { style: "{style}", "{content}" } },
-                3 => rsx! { h3 { style: "{style}", "{content}" } },
-                4 => rsx! { h4 { style: "{style}", "{content}" } },
-                5 => rsx! { h5 { style: "{style}", "{content}" } },
-                6 => rsx! { h6 { style: "{style}", "{content}" } },
-                _ => rsx! { h2 { style: "{style}", "{content}" } },
+                1 => rsx! { h1 { id: "{id}", style: "{style}", "{content}" } },
+                2 => rsx! { h2 { id: "{id}", style: "{style}", "{content}" } },
+                3 => rsx! { h3 { id: "{id}", style: "{style}", "{content}" } },
+                4 => rsx! { h4 { id: "{id}", style: "{style}", "{content}" } },
+                5 => rsx! { h5 { id: "{id}", style: "{style}", "{content}" } },
+                6 => rsx! { h6 { id: "{id}", style: "{style}", "{content}" } },
+                _ => rsx! { h2 { id: "{id}", style: "{style}", "{content}" } },
             }
         }
         ContentBlock::Image { url, alt, align, .. } => {

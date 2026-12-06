@@ -5,12 +5,12 @@ use utoipa::OpenApi;
 
 use crate::config::Config;
 use crate::docs::UpdatePaths;
-use crate::models::blog::Blog;
+use crate::models::blog::{Blog, blog_get_toc};
 use crate::models::content::Content;
 use crate::models::content::render::content_render;
 use crate::models::project::Project;
 use crate::models::user::Admin;
-use crate::models::{Horp, Jorp, ListInput};
+use crate::models::{Horp, Jorp, JsonStr, ListInput};
 use crate::state::SimurghDb;
 
 #[derive(OpenApi)]
@@ -112,16 +112,19 @@ async fn r_update(
 /// Task Rerender All
 #[post("/task-rerender-all/")]
 async fn r_task_rerender_all(_: Admin, db: Data<SimurghDb>) -> Horp {
-    let blogs = sqlx::query_as! {Blog, "select * from blogs"}
+    let mut blogs = sqlx::query_as! {Blog, "select * from blogs"}
         .fetch_all(&db.sql)
         .await?;
 
-    for b in blogs {
+    for b in blogs.iter_mut() {
         let html = content_render(&b.data, 0);
+        let toc = JsonStr(blog_get_toc(&mut b.data));
+        let data = JsonStr(&b.data);
 
         sqlx::query! {
-            "update blogs set html = ? where id = ?",
-            html, b.id
+            "update blogs set html = ?, data = ?, table_of_content = ?
+                where id = ?",
+            html, data, toc, b.id
         }
         .execute(&db.sql)
         .await?;

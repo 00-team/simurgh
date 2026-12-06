@@ -81,30 +81,33 @@ $bp-lg: 64rem;
     --simurgh-duration: 150ms;
 }
 
-// :root[data-theme='dark'] {
-:root {
-    // color-scheme: dark;
-    --simurgh-color-bg: #141415;
-    --simurgh-color-surface: #19191b;
-    --simurgh-color-surface-muted: #232325;
-    --simurgh-color-text: #ededee;
-    --simurgh-color-text-secondary: #a3a7ae;
-    --simurgh-color-text-muted: #868b94;
-    --simurgh-color-border: rgb(237 237 238 / 0.08);
-    --simurgh-color-border-strong: rgb(237 237 238 / 0.18);
-    --simurgh-color-accent: #3fb1b5;
-    --simurgh-color-accent-hover: #5cc4c7;
-    --simurgh-color-accent-contrast: #07191a;
-    --simurgh-color-accent-soft: rgb(63 177 181 / 0.14);
-    --simurgh-color-focus: var(--simurgh-color-accent);
-    --simurgh-color-code-bg: #0f0f10;
-    --simurgh-color-code-text: #ededee;
-    --simurgh-shadow-raised:
-        0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3),
-        inset 0 1px 0 rgb(255 255 255 / 0.06);
+@media (prefers-color-scheme: dark) {
+    // :root[data-theme='dark'] {
+    :root {
+        // color-scheme: dark;
+        --simurgh-color-bg: #141415;
+        --simurgh-color-surface: #19191b;
+        --simurgh-color-surface-muted: #232325;
+        --simurgh-color-text: #ededee;
+        --simurgh-color-text-secondary: #a3a7ae;
+        --simurgh-color-text-muted: #868b94;
+        --simurgh-color-border: rgb(237 237 238 / 0.08);
+        --simurgh-color-border-strong: rgb(237 237 238 / 0.18);
+        --simurgh-color-accent: #3fb1b5;
+        --simurgh-color-accent-hover: #5cc4c7;
+        --simurgh-color-accent-contrast: #07191a;
+        --simurgh-color-accent-soft: rgb(63 177 181 / 0.14);
+        --simurgh-color-focus: var(--simurgh-color-accent);
+        --simurgh-color-code-bg: #0f0f10;
+        --simurgh-color-code-text: #ededee;
+        --simurgh-shadow-raised:
+            0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3),
+            inset 0 1px 0 rgb(255 255 255 / 0.06);
+    }
 }
 
 .simurgh-card {
+    font-family: var(--simurgh-font-body);
     position: relative;
     display: flex;
     flex-direction: column;
