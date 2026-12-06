@@ -39,6 +39,7 @@ impl ColorKind {
 #[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
 pub struct ContentStyle {
     #[serde(default)]
+    #[schema(required)]
     pub color_kind: Option<ColorKind>,
     pub bold: bool,
     pub italic: bool,
@@ -177,6 +178,7 @@ pub enum ContentBlock {
         dir: ContentDirection,
         align: ContentAlign,
         #[serde(default)]
+        #[schema(required)]
         id: String,
     },
     Text {

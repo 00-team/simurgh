@@ -1,110 +1,276 @@
-.editor-fnd .editor .block-heading {
+// editor_heading_block.scss
+.heading-editor {
+    --he-bg: #1a1a1a;
+    --he-surface: #232323;
+    --he-border: #333333;
+    --he-border-strong: #5c5c5c;
+    --he-text: #ededed;
+    --he-muted: #8c8c8c;
+    --he-active-bg: #ededed;
+    --he-active-text: #1a1a1a;
+    --he-radius: 8px;
+    --he-ease: ease;
+    --he-fast: 120ms;
+
+    display: flex;
+    flex-direction: column;
     width: 100%;
     height: 100%;
-    display: flex;
-    gap: 2.5rem;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    padding: 1rem;
+    gap: 16px;
+    padding: 16px;
+    background: var(--he-bg);
+    border: 1px solid var(--he-border);
+    border-radius: calc(var(--he-radius) + 4px);
+    color: var(--he-text);
+    font-family: 'yekan';
+    transition: border-color var(--he-fast) var(--he-ease);
 
-    .heading-actions {
+    &:focus-within {
+        border-color: var(--he-border-strong);
+    }
+
+    &-title {
+        margin: 0;
+        padding: 8px 12px;
+        min-height: 40px;
+        border-radius: var(--he-radius);
+        font-weight: 600;
+        outline: none;
+        overflow-wrap: anywhere;
+        transition: background-color var(--he-fast) var(--he-ease);
+
+        &:hover,
+        &:focus {
+            background: var(--he-surface);
+        }
+
+        &:empty::before {
+            content: attr(data-placeholder);
+            color: var(--he-muted);
+            pointer-events: none;
+        }
+
+        &[data-level='1'] {
+            font-size: 32px;
+            line-height: 48px;
+        }
+
+        &[data-level='2'] {
+            font-size: 24px;
+            line-height: 36px;
+        }
+
+        &[data-level='3'] {
+            font-size: 20px;
+            line-height: 32px;
+        }
+    }
+
+    &-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--he-border);
+    }
+
+    &-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &-label {
+        font-size: 16px;
+        color: var(--he-muted);
+    }
+
+    &-segmented {
+        display: inline-flex;
+        border: 1px solid var(--he-border);
+        border-radius: var(--he-radius);
+        overflow: hidden;
+    }
+
+    &-segment {
+        font-family: 'yekanBold';
+        padding: 4px 12px;
+        background: transparent;
+        border: 0;
+        border-inline-start: 1px solid var(--he-border);
+        color: var(--he-muted);
+        font-size: 16px;
+        line-height: 24px;
+        cursor: pointer;
+        transition:
+            background-color var(--he-fast) var(--he-ease),
+            color var(--he-fast) var(--he-ease);
+
+        &:first-child {
+            border-inline-start: 0;
+        }
+
+        &:hover {
+            color: var(--he-text);
+            background: var(--he-surface);
+        }
+
+        &:focus-visible {
+            outline: 1px solid var(--he-text);
+            outline-offset: -2px;
+        }
+
+        &.is-active {
+            background: var(--he-active-bg);
+            color: var(--he-active-text);
+        }
+    }
+
+    &-id {
         display: flex;
         align-items: center;
-        justify-content: center;
-        flex-direction: column;
-        gap: 1.5em;
+        gap: 4px;
+        padding: 0 8px;
+        border: 1px solid var(--he-border);
+        border-radius: var(--he-radius);
+        transition: border-color var(--he-fast) var(--he-ease);
 
-        .actions-wrapper {
-            flex-shrink: 0;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            height: 50px;
-
-            box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
-            border-radius: 0.8rem;
-            overflow: hidden;
-
-            @media screen and (max-width: 1200px) {
-                height: 70px;
-            }
-
-            &.headings {
-                direction: rtl;
-
-                .action {
-                    height: 100%;
-                    font-family: iranLight;
-
-                    &:nth-child(1) {
-                        padding-right: 20px;
-                    }
-                    &:last-child {
-                        padding-left: 20px;
-                    }
-
-                    &:nth-child(1) {
-                        font-family: iranBold;
-                    }
-                    &:nth-child(2) {
-                        font-family: iranBold;
-                    }
-                    &:nth-child(3) {
-                        font-family: yekanBold;
-                    }
-                }
-            }
-
-            .action {
-                background-color: transparent;
-                padding: 10px 12px;
-
-                height: 100%;
-
-                svg {
-                    width: 25px;
-                    height: 25px;
-                }
-
-                &.active {
-                    color: white;
-                    background-color: var(--sixty-percent);
-                }
-            }
+        &:focus-within {
+            border-color: var(--he-border-strong);
         }
 
-        .actions-row {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            flex-wrap: wrap;
-
-            gap: 3em;
+        &-hash {
+            color: var(--he-muted);
+            font-size: 13px;
+            line-height: 28px;
         }
-    }
 
-    .heading {
-        display: flex;
-        flex-direction: column;
-        width: 100%;
+        &-input {
+            width: 140px;
+            padding: 0;
+            background: transparent;
+            border: 0;
+            outline: none;
+            color: var(--he-text);
+            font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-size: 18px;
+            line-height: 28px;
+            text-align: left;
 
-        *:not(input) {
-            margin-block: 1em;
-            // text-align: center;
+            &::placeholder {
+                color: var(--he-muted);
+            }
         }
-    }
-
-    button {
-        font-family: monospace;
-    }
-
-    input {
-        text-align: center;
-        width: 100%;
     }
 }
+
+// .editor-fnd .editor .block-heading {
+//     width: 100%;
+//     height: 100%;
+//     display: flex;
+//     gap: 2.5rem;
+//     align-items: center;
+//     justify-content: center;
+//     flex-direction: column;
+//     padding: 1rem;
+//
+//     .heading-actions {
+//         display: flex;
+//         align-items: center;
+//         justify-content: center;
+//         flex-direction: column;
+//         gap: 1.5em;
+//
+//         .actions-wrapper {
+//             flex-shrink: 0;
+//
+//             display: flex;
+//             align-items: center;
+//             justify-content: center;
+//
+//             height: 50px;
+//
+//             box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
+//             border-radius: 0.8rem;
+//             overflow: hidden;
+//
+//             @media screen and (max-width: 1200px) {
+//                 height: 70px;
+//             }
+//
+//             &.headings {
+//                 direction: rtl;
+//
+//                 .action {
+//                     height: 100%;
+//                     font-family: iranLight;
+//
+//                     &:nth-child(1) {
+//                         padding-right: 20px;
+//                     }
+//                     &:last-child {
+//                         padding-left: 20px;
+//                     }
+//
+//                     &:nth-child(1) {
+//                         font-family: iranBold;
+//                     }
+//                     &:nth-child(2) {
+//                         font-family: iranBold;
+//                     }
+//                     &:nth-child(3) {
+//                         font-family: yekanBold;
+//                     }
+//                 }
+//             }
+//
+//             .action {
+//                 background-color: transparent;
+//                 padding: 10px 12px;
+//
+//                 height: 100%;
+//
+//                 svg {
+//                     width: 25px;
+//                     height: 25px;
+//                 }
+//
+//                 &.active {
+//                     color: white;
+//                     background-color: var(--sixty-percent);
+//                 }
+//             }
+//         }
+//
+//         .actions-row {
+//             width: 100%;
+//             display: flex;
+//             align-items: center;
+//             justify-content: center;
+//
+//             flex-wrap: wrap;
+//
+//             gap: 3em;
+//         }
+//     }
+//
+//     .heading {
+//         display: flex;
+//         flex-direction: column;
+//         width: 100%;
+//
+//         *:not(input) {
+//             margin-block: 1em;
+//             // text-align: center;
+//         }
+//     }
+//
+//     button {
+//         font-family: monospace;
+//     }
+//
+//     input {
+//         text-align: center;
+//         width: 100%;
+//     }
+// }
