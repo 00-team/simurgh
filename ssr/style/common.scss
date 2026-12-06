@@ -1,0 +1,209 @@
+$bp-sm: 40rem;
+$bp-lg: 64rem;
+
+@mixin up($bp) {
+    @media (min-width: $bp) {
+        @content;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Theme variables (light defaults)
+// ---------------------------------------------------------------------------
+:where(:root) {
+    // Colour: one tinted neutral ramp and one accent
+    --simurgh-color-bg: #ffffff;
+    --simurgh-color-surface: #ffffff;
+    --simurgh-color-surface-muted: #f5f5f4;
+    --simurgh-color-text: #17191c;
+    --simurgh-color-text-secondary: #464b53;
+    --simurgh-color-text-muted: #636973;
+    --simurgh-color-border: rgb(23 25 28 / 0.1);
+    --simurgh-color-border-strong: rgb(23 25 28 / 0.22);
+    --simurgh-color-accent: #0b6e72;
+    --simurgh-color-accent-hover: #095558;
+    --simurgh-color-accent-contrast: #ffffff;
+    --simurgh-color-accent-soft: rgb(11 110 114 / 0.08);
+    --simurgh-color-focus: var(--simurgh-color-accent);
+    --simurgh-color-code-bg: #f5f5f4;
+    --simurgh-color-code-text: #17191c;
+
+    // Type
+    --simurgh-font-body:
+        'Vazirmatn', 'IRANSansX', system-ui, 'Segoe UI', Tahoma, sans-serif;
+    --simurgh-font-mono:
+        ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    --simurgh-text-xs: 0.8125rem;
+    --simurgh-text-sm: 0.875rem;
+    --simurgh-text-base: 1rem;
+    --simurgh-text-prose: 1.0625rem;
+    --simurgh-text-md: 1.125rem;
+    --simurgh-text-lg: 1.25rem;
+    --simurgh-text-xl: 1.5rem;
+    --simurgh-text-title: clamp(1.75rem, 1.25rem + 2.2vw, 2.75rem);
+    --simurgh-weight-regular: 400;
+    --simurgh-weight-medium: 500;
+    --simurgh-weight-strong: 600;
+    --simurgh-leading-title: 1.45;
+    --simurgh-leading-heading: 1.6;
+    --simurgh-leading-body: 1.9;
+    --simurgh-leading-prose: 2;
+
+    // Spacing (4px grid)
+    --simurgh-space-1: 0.25rem;
+    --simurgh-space-2: 0.5rem;
+    --simurgh-space-3: 0.75rem;
+    --simurgh-space-4: 1rem;
+    --simurgh-space-5: 1.25rem;
+    --simurgh-space-6: 1.5rem;
+    --simurgh-space-8: 2rem;
+    --simurgh-space-10: 2.5rem;
+    --simurgh-space-12: 3rem;
+    --simurgh-space-16: 4rem;
+
+    // Shape
+    --simurgh-radius-sm: 0.5rem;
+    --simurgh-radius-md: 0.75rem;
+    --simurgh-radius-lg: 1rem;
+    --simurgh-shadow-raised:
+        0 1px 2px rgb(23 25 28 / 0.06), 0 4px 12px rgb(23 25 28 / 0.06);
+
+    // Layout
+    --simurgh-container-max: 72rem;
+    --simurgh-content-max: 48rem;
+    --simurgh-toc-width: 17.5rem;
+    --simurgh-layout-gap: 3rem;
+    // Set this to the height of your sticky navbar, if you have one
+    --simurgh-sticky-offset: 1.5rem;
+
+    // Motion
+    --simurgh-ease: cubic-bezier(0.25, 1, 0.5, 1);
+    --simurgh-duration: 150ms;
+}
+
+// :root[data-theme='dark'] {
+:root {
+    // color-scheme: dark;
+    --simurgh-color-bg: #141415;
+    --simurgh-color-surface: #19191b;
+    --simurgh-color-surface-muted: #232325;
+    --simurgh-color-text: #ededee;
+    --simurgh-color-text-secondary: #a3a7ae;
+    --simurgh-color-text-muted: #868b94;
+    --simurgh-color-border: rgb(237 237 238 / 0.08);
+    --simurgh-color-border-strong: rgb(237 237 238 / 0.18);
+    --simurgh-color-accent: #3fb1b5;
+    --simurgh-color-accent-hover: #5cc4c7;
+    --simurgh-color-accent-contrast: #07191a;
+    --simurgh-color-accent-soft: rgb(63 177 181 / 0.14);
+    --simurgh-color-focus: var(--simurgh-color-accent);
+    --simurgh-color-code-bg: #0f0f10;
+    --simurgh-color-code-text: #ededee;
+    --simurgh-shadow-raised:
+        0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3),
+        inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.simurgh-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    overflow: hidden;
+    border: 1px solid var(--simurgh-color-border);
+    border-radius: var(--simurgh-radius-lg);
+    background-color: var(--simurgh-color-surface);
+    transition: border-color var(--simurgh-duration) var(--simurgh-ease);
+
+    &:hover {
+        border-color: var(--simurgh-color-border-strong);
+    }
+
+    &__image {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        background-color: var(--simurgh-color-surface-muted);
+    }
+
+    &__body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: var(--simurgh-space-2);
+        padding: var(--simurgh-space-5);
+    }
+
+    // Sits above the stretched title link so it stays clickable
+    &__category {
+        position: relative;
+        z-index: 1;
+        align-self: flex-start;
+        font-size: var(--simurgh-text-xs);
+        font-weight: var(--simurgh-weight-medium);
+        color: var(--simurgh-color-accent);
+        text-decoration: none;
+
+        &:hover {
+            color: var(--simurgh-color-accent-hover);
+            text-decoration: underline;
+            text-underline-offset: 0.25em;
+        }
+    }
+
+    &__title {
+        margin: 0;
+        font-size: var(--simurgh-text-md);
+        font-weight: var(--simurgh-weight-strong);
+        line-height: var(--simurgh-leading-heading);
+    }
+
+    // The whole card is clickable through this link
+    &__link {
+        color: var(--simurgh-color-text);
+        text-decoration: none;
+        transition: color var(--simurgh-duration) var(--simurgh-ease);
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: var(--simurgh-radius-lg);
+        }
+
+        &:hover {
+            color: var(--simurgh-color-accent);
+        }
+
+        &:focus-visible {
+            outline: none;
+
+            &::after {
+                outline: 2px solid var(--simurgh-color-focus);
+                outline-offset: 2px;
+            }
+        }
+    }
+
+    &__description {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        margin: 0;
+        overflow: hidden;
+        font-size: var(--simurgh-text-sm);
+        line-height: 1.9;
+        color: var(--simurgh-color-text-secondary);
+    }
+
+    &__meta {
+        margin: auto 0 0;
+        padding-block-start: var(--simurgh-space-2);
+        font-size: var(--simurgh-text-xs);
+        font-variant-numeric: tabular-nums;
+        color: var(--simurgh-color-text-muted);
+    }
+}

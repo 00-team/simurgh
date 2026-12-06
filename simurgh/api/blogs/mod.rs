@@ -71,15 +71,21 @@ async fn r_list(
     Ok(Json(result))
 }
 
+#[derive(serde::Deserialize, utoipa::ToSchema)]
+struct BlogAddBody {
+    category: i64,
+}
+
 #[utoipa::path(
     post,
     params(("pid" = i64, Path)),
+    request_body = BlogAddBody,
     responses((status = 200, body = Blog))
 )]
 /// Add
 #[post("/")]
 async fn r_add(
-    project: Project, user: User, db: Data<SimurghDb>,
+    project: Project, user: User, body: Json<BlogAddBody>, db: Data<SimurghDb>,
 ) -> Jorp<Blog> {
     project.check_subscription()?;
 
@@ -93,9 +99,9 @@ async fn r_add(
         );
         let blog = sqlx::query_as! {
             Blog,
-            "insert into blogs(slug, project, author, created_at)
-                values(?,?,?,?) returning *",
-            slug, project.id, user.id, now
+            "insert into blogs(slug, project, category, author, created_at)
+                values(?,?,?,?,?) returning *",
+            slug, project.id, body.category, user.id, now
         }
         .fetch_one(&db.sql)
         .await;
@@ -155,7 +161,7 @@ struct BlogUpdateBody {
     title: String,
     detail: String,
     read_time: i64,
-    category: Option<i64>,
+    category: i64,
     thumbnail: Option<i64>,
 }
 

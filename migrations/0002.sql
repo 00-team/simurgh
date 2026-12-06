@@ -166,7 +166,7 @@ create table blogs_new (
     id integer primary key not null,
     slug text not null,
     project integer not null references projects(id) on delete cascade,
-    category integer references blog_categories(id) on delete set null,
+    category integer not null references blog_categories(id) on delete cascade,
     author integer references users(id) on delete set null,
     created_at integer not null,
     updated_at integer not null default 0,
@@ -181,9 +181,16 @@ create table blogs_new (
     unique(slug, project)
 );
 
+insert into blog_categories(slug, project, label)
+    select 'default', id, 'پیشفرض' from projects;
+
 delete from blogs where project is null;
 
 update blogs set publish_at = created_at where publish_at is null and status == 1;
+update blogs set category = (
+    select id from blog_categories
+    where project = blogs.project limit 1
+);
 
 INSERT INTO blogs_new (
     id, slug, category, project, author, created_at, updated_at,

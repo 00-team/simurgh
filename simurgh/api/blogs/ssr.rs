@@ -4,14 +4,12 @@ use actix_web::{HttpResponse, get};
 use cercis::html::VContent;
 use cercis::prelude::*;
 use chrono::TimeZone;
-use serde::Serialize;
 use sqlx::SqlitePool;
 use std::collections::{HashMap, HashSet};
-use utoipa::ToSchema;
 
 use crate::models::blog::{Blog, BlogCategory};
 use crate::models::project::Project;
-use crate::models::{AppErr, Horp, JsonStr};
+use crate::models::{AppErr, Horp, Jorp, JsonStr};
 use crate::state::SimurghDb;
 
 macro_rules! icon {
@@ -53,13 +51,15 @@ fn ReadTime(value: i64) -> Element {
 
 #[component]
 fn DateTime(value: i64) -> Element {
-    let dt = chrono::Local
-        .timestamp_opt(*value, 0)
-        .latest()
-        .map(|v| v.format("%F").to_string())
-        .unwrap_or("---".to_string());
+    let dt =
+        chrono::Local.timestamp_opt(*value, 0).latest().unwrap_or_default();
+    // .map(|v| v.format("%F").to_string())
+    // .unwrap_or("---".to_string());
 
-    rsx! { "{dt}" }
+    let iso = dt.format("%Y-%m-%dT%H:%M:%S%:z").to_string();
+    let fmt = dt.format("%F").to_string();
+
+    rsx! { time { datetime: "{iso}", "{fmt}" } }
 }
 
 #[component]
@@ -79,49 +79,85 @@ fn Multiline<'a>(value: &'a str) -> Element {
 }
 
 #[component]
-fn BlogCard(blog: Blog, cat: Option<Option<BlogCategory>>) -> Element {
+fn BlogCard<'a>(blog: &'a Blog, cat: &'a BlogCategory) -> Element {
     let ts = blog.publish_at.unwrap_or(blog.created_at).max(blog.updated_at);
 
     rsx! {
         article {
+            class: "simurgh-card",
             if let Some(t) = &blog.thumbnail_url {
                 img {
-                    decode: "async",
-                    loading: "lazy",
-                    src: r"{t}",
-                    alt: "{blog.title}"
+                    class: "simurgh-card__image",
+                    src: "{t}",
+                    alt: "{blog.title}",
+                    width: "640", height: "400",
+                    loading: "lazy", decoding: "async",
                 }
             }
-
-            h2 { a { href: "/blogs/{blog.slug}/", "{blog.title}" } }
-
-            if let Some(Some(cat)) = cat {
-                a { href: "/blogs/categories/{cat.slug}/", "{cat.label}" }
-            }
-
             div {
-                span {
-                    class: "detail-container",
-                    ReadtimeIcon {}
-                    span { ReadTime { value: blog.read_time } }
+                class: "simurgh-card__body",
+                a {
+                    class: "simurgh-card__category",
+                    href: "/blogs/categories/{cat.slug}",
+                    "{cat.label}"
                 }
-                span {
-                    class:"detail-container",
-                    span { DateTime { value: ts } }
-                    CalendarDaysIcon {}
+                h3 {
+                    class: "simurgh-card__title",
+                    a {
+                        class: "simurgh-card__link",
+                        href: "/blogs/{blog.slug}",
+                        "{blog.title}"
+                    }
+                }
+                p {
+                    class: "simurgh-card__description",
+                    Multiline { value: &blog.detail }
+                }
+                p {
+                    class: "simurgh-card__meta",
+                    DateTime { value: ts }
                 }
             }
-
-            p { Multiline { value: &blog.detail } }
         }
+
+        // article {
+        //     if let Some(t) = &blog.thumbnail_url {
+        //         img {
+        //             decode: "async",
+        //             loading: "lazy",
+        //             src: r"{t}",
+        //             alt: "{blog.title}"
+        //         }
+        //     }
+        //
+        //     h2 { a { href: "/blogs/{blog.slug}/", "{blog.title}" } }
+        //
+        //     if let Some(Some(cat)) = cat {
+        //         a { href: "/blogs/categories/{cat.slug}/", "{cat.label}" }
+        //     }
+        //
+        //     div {
+        //         span {
+        //             class: "detail-container",
+        //             ReadtimeIcon {}
+        //             span { ReadTime { value: blog.read_time } }
+        //         }
+        //         span {
+        //             class:"detail-container",
+        //             span { DateTime { value: ts } }
+        //             CalendarDaysIcon {}
+        //         }
+        //     }
+        //
+        //     p {  }
+        // }
     }
 }
 
 async fn get_cats(
     pid: i64, blogs: &[Blog], pool: &SqlitePool,
 ) -> HashMap<i64, BlogCategory> {
-    let cat_ids =
-        HashSet::<i64>::from_iter(blogs.iter().filter_map(|b| b.category));
+    let cat_ids = HashSet::<i64>::from_iter(blogs.iter().map(|b| b.category));
     if cat_ids.is_empty() {
         return Default::default();
     }
@@ -175,11 +211,9 @@ async fn r_list(
     .fetch_all(&db.sql)
     .await?;
 
-    let cats = if q.category.is_none() {
-        get_cats(project.id, blogs.as_slice(), &db.sql).await
-    } else {
-        Default::default()
-    };
+    let cats = get_cats(project.id, &blogs, &db.sql).await;
+    let blogs_it =
+        blogs.iter().filter_map(|b| cats.get(&b.category).map(|c| (b, c)));
 
     let mut pages = 0u32;
     let mut pvec = Vec::<u32>::with_capacity(5);
@@ -216,8 +250,15 @@ async fn r_list(
     let result = rsx! {
         section {
             class: "simurgh--blogs",
-            for blog in blogs {
-                BlogCard { cat: cats.get(&blog.id).cloned(), blog: blog }
+            ul {
+                class: "simurgh--blogs__list",
+
+                for (blog, cat) in blogs_it {
+                    li {
+                        class: "simurgh--blogs__item",
+                        BlogCard { cat: cat, blog: blog }
+                    }
+                }
             }
         }
         section {
@@ -254,8 +295,8 @@ async fn r_list(
 }
 
 async fn get_related<'a>(
-    blog: &'a Blog, db: &'a SimurghDb, now: i64,
-) -> Result<Element<'a>, AppErr> {
+    blog: &'a Blog, db: &SimurghDb, now: i64,
+) -> Result<Vec<Blog>, AppErr> {
     let next = sqlx::query_as! {
         Blog,
         "select * from blogs where
@@ -276,7 +317,7 @@ async fn get_related<'a>(
     .fetch_optional(&db.sql)
     .await?;
 
-    let related = sqlx::query_as! {
+    let mut related = sqlx::query_as! {
         Blog,
         "select * from blogs where project = ?1 and publish_at < ?2 and (
             id IN (select blog from blog_tag where tag in (
@@ -288,102 +329,191 @@ async fn get_related<'a>(
     .fetch_all(&db.sql)
     .await?;
 
-    let cats = get_cats(blog.project, &related, &db.sql).await;
+    if let Some(blog) = past {
+        related.push(blog);
+    }
+    if let Some(blog) = next {
+        related.push(blog);
+    }
 
-    Ok(rsx! {
-        section {
-            class: "related-blogs",
-            h3 { "مقاله های مشابه" }
-            div {
-                class: "related-wrapper",
-                if let Some(blog) = past {
-                    BlogCard { cat: cats.get(&blog.id).cloned(), blog: blog }
-                }
+    Ok(related)
 
-                for blog in related {
-                    BlogCard { cat: cats.get(&blog.id).cloned(), blog: blog }
-                }
-
-                if let Some(blog) = next {
-                    BlogCard { cat: cats.get(&blog.id).cloned(), blog: blog }
-                }
-            }
-        }
-    })
+    // let cats = get_cats(blog.project, &related, &db.sql).await;
+    //
+    // Ok(rsx! {
+    //     for blog in related.iter() {
+    //         if let Some(cat) = cats.get(&blog.id) {
+    //             BlogCard { cat: cat, blog: &blog }
+    //         }
+    //     }
+    // })
 }
 
-#[derive(Serialize, ToSchema)]
-struct BlogSSRR {
+#[derive(serde::Serialize, utoipa::ToSchema)]
+struct BlogSsrResult {
     blog: Blog,
+    category: BlogCategory,
     html: String,
 }
 
 #[utoipa::path(
     get,
     params(("pid" = i64, Path), ("slug" = String, Path)),
-    responses((status = 200, body = BlogSSRR))
+    responses((status = 200, body = BlogSsrResult))
 )]
 /// Ssr Get
 #[get("/ssr/{slug}/")]
 async fn r_get(
     project: Project, path: Path<(i64, String)>, db: Data<SimurghDb>,
-) -> Result<Json<BlogSSRR>, AppErr> {
+) -> Jorp<BlogSsrResult> {
     let now = nest::sys_now() as i64;
     let blog = sqlx::query_as! {
         Blog,
-        "select * from blogs where project = ? AND slug = ? AND publish_at < ?",
+        "select * from blogs where project = ? AND slug = ? and publish_at < ?",
         project.id, path.1, now
     }
     .fetch_one(&db.sql)
     .await?;
 
-    let preview = VContent::new(&blog.html).raw(true);
+    let category = sqlx::query_as! {
+        BlogCategory,
+        "select * from blog_categories where id = ? and project = ?",
+        blog.category, blog.project
+    }
+    .fetch_one(&db.sql)
+    .await?;
+
+    let pubdate = blog.publish_at.unwrap_or(blog.created_at);
+
+    // let preview = VContent::new(&blog.html).raw(true);
     let related = get_related(&blog, &db, now).await?;
+    let cats = get_cats(blog.project, &related, &db.sql).await;
+
+    let related_it =
+        related.iter().filter_map(|b| cats.get(&b.category).map(|c| (b, c)));
+
+    #[component]
+    fn BreadcrumbItem<'a>(
+        url: &'a str, name: &'a str, pos: &'a str,
+    ) -> Element {
+        rsx! {
+            li {
+                class: "simurgh-breadcrumb__item",
+                itemprop: "itemListElement",
+                itemscope: true,
+                itemtype: "https://schema.org/ListItem",
+
+                a {
+                    class: "simurgh-breadcrumb__link",
+                    href: "{url}",
+                    itemprop: "item",
+
+                    span { itemprop: "name", name }
+                }
+                meta { itemprop: "position", content: "{pos}" }
+            }
+        }
+    }
 
     let html = rsx! {
         main {
-            class: "simurgh--blog-fnd",
+            class: "simurgh-blog",
+            id: "main-content",
+            lang: "fa",
+            dir: "rtl",
 
-            if let Some(t) = &blog.thumbnail {
-                img {
-                    class: "simurgh--blog-thumbnail",
-                    src: "/simurgh-record/bt-{blog.id}-{t}"
+            div {
+                class: "simurgh-blog__container",
+
+                nav {
+                    class: "simurgh-breadcrumb",
+                    "aria-label": "مسیر صفحه",
+
+                    ol {
+                        class: "simurgh-breadcrumb__list",
+                        itemscope: true,
+                        itemtype: "https://schema.org/BreadcrumbList",
+
+                        BreadcrumbItem { name: "خانه", url: "/", pos: "1" }
+                        BreadcrumbItem { name: "مقالات", url: "/blogs", pos: "2" }
+                        BreadcrumbItem {
+                            name: &category.label,
+                            url: &format!("/blogs/categories/{}", category.slug),
+                            pos: "3"
+                        }
+                    }
+                }
+
+
+                section {
+                    class: "simurgh-related",
+                    "aria-labelledby": "simurgh-related-title",
+
+                    h2 {
+                        class: "simurgh-section-title",
+                        id: "simurgh-related-title",
+
+                        "نوشته‌های مرتبط"
+                    }
+
+                    ul {
+                        class: "simurgh-related__list",
+
+                        for (blog, cat) in related_it {
+                            li {
+                                class: "simurgh-related__item",
+                                BlogCard { cat: cat, blog: blog, }
+                            }
+                        }
+                    }
                 }
             }
-
-            section {
-                class: "simurgh--blog-options",
-
-                div {
-                    class: "simurgh--blog-option",
-                    div { ReadtimeIcon {} "زمان مطالعه:" }
-                    span { ReadTime { value: blog.read_time } }
-                }
-
-                div {
-                    class: "simurgh--blog-option",
-                    div { CalendarDaysIcon {} "تاریخ ثبت:" }
-                    span { DateTime { value: blog.created_at } }
-                }
-
-                div {
-                    class: "simurgh--blog-option",
-                    div { CalendarUpdateIcon {} "تاریخ به روز رسانی:" }
-                    span { DateTime { value: blog.updated_at } }
-                }
-            }
-
-            header { span { "{blog.title}" } }
-
-            article {
-                class: "simurgh--blog-preview",
-                preview
-            }
-
-            related
         }
+
     }
     .render();
 
-    Ok(Json(BlogSSRR { blog: blog.clone(), html }))
+    Ok(Json(BlogSsrResult { blog, category, html }))
 }
+
+// main {
+//     class: "simurgh--blog-fnd",
+//
+//     if let Some(t) = &blog.thumbnail {
+//         img {
+//             class: "simurgh--blog-thumbnail",
+//             src: "/simurgh-record/bt-{blog.id}-{t}"
+//         }
+//     }
+//
+//     section {
+//         class: "simurgh--blog-options",
+//
+//         div {
+//             class: "simurgh--blog-option",
+//             div { ReadtimeIcon {} "زمان مطالعه:" }
+//             span { ReadTime { value: blog.read_time } }
+//         }
+//
+//         div {
+//             class: "simurgh--blog-option",
+//             div { CalendarDaysIcon {} "تاریخ انتشار:" }
+//             span { DateTime { value: pubdate } }
+//         }
+//
+//         div {
+//             class: "simurgh--blog-option",
+//             div { CalendarUpdateIcon {} "تاریخ به روز رسانی:" }
+//             span { DateTime { value: blog.updated_at } }
+//         }
+//     }
+//
+//     header { span { "{blog.title}" } }
+//
+//     article {
+//         class: "simurgh--blog-preview",
+//         r"{blog.html}"
+//     }
+//
+//     related
+// }

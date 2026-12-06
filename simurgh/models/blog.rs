@@ -43,7 +43,7 @@ pub struct Blog {
     // pub status: BlogStatus,
     pub author: Option<i64>,
     pub project: i64,
-    pub category: Option<i64>,
+    pub category: i64,
     pub created_at: i64,
     pub updated_at: i64,
     pub publish_at: Option<i64>,
@@ -64,7 +64,7 @@ pub struct BlogItem {
     pub slug: String,
     pub author: Option<i64>,
     pub project: i64,
-    pub category: Option<i64>,
+    pub category: i64,
     pub created_at: i64,
     pub updated_at: i64,
     pub publish_at: Option<i64>,
@@ -73,6 +73,9 @@ pub struct BlogItem {
     pub read_time: i64,
     pub thumbnail: Option<i64>,
     pub thumbnail_url: Option<String>,
+    // pub category_label: String,
+    // pub category_slug: String,
+    // pub category_detail: String,
 }
 
 super::from_request_under_project!(Blog, "blogs");
