@@ -99,11 +99,10 @@ $bp-lg: 64rem;
     // --simurgh-pink: #be185d;
     // --simurgh-orange: #c2410c;
     // --simurgh-gray: #6b7280;
-}
 
-@media (prefers-color-scheme: dark) {
-    // :root[data-theme='dark'] {
-    :root {
+    @media (prefers-color-scheme: dark) {
+        // :root[data-theme='dark'] {
+        // :root {
         // color-scheme: dark;
         --simurgh-color-bg: #141415;
         --simurgh-color-surface: #19191b;
@@ -133,6 +132,7 @@ $bp-lg: 64rem;
         --simurgh-pink: #f783c0;
         --simurgh-orange: #ff9a3c;
         --simurgh-gray: #9ca3af;
+        // }
     }
 }
 

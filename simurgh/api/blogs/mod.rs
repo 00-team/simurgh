@@ -315,7 +315,7 @@ async fn r_sitemap(
 ) -> HttpResponse {
     let now = nest::sys_now() as i64;
     let blogs = sqlx::query! {
-        "select slug, created_at, updated_at from blogs
+        "select slug, publish_at, updated_at from blogs
         where project = ? AND publish_at < ?",
         project.id, now
     }
@@ -323,13 +323,37 @@ async fn r_sitemap(
     .await
     .unwrap_or_default();
 
+    let cats = sqlx::query! {
+        "select slug from blog_categories where project = ?",
+        project.id
+    }
+    .fetch_all(&db.sql)
+    .await
+    .unwrap_or_default();
+
+    let tags = sqlx::query! {
+        "select slug from blog_tags where project = ?",
+        project.id
+    }
+    .fetch_all(&db.sql)
+    .await
+    .unwrap_or_default();
+
+    let pubdate = blogs
+        .iter()
+        .map(|b| b.publish_at.unwrap_or(0).max(b.updated_at))
+        .max()
+        .and_then(|ts| {
+            chrono::Local.timestamp_opt(ts, 0).latest().map(|v| v.to_rfc3339())
+        });
+
     // TODO: the max size of a sitemap is 50MG.
     // in this function generate the sitemap and the split it into
     // 50MG chunks and put it into files under /record/sitemap/{pid}/...
     // and return the download url of the sitemap + hash
 
     let blogs = blogs.iter().map(|r| {
-        let ts = if r.updated_at == 0 { r.created_at } else { r.updated_at };
+        let ts = r.publish_at.unwrap_or(0).max(r.updated_at);
         let dt =
             chrono::Local.timestamp_opt(ts, 0).latest().map(|v| v.to_rfc3339());
         (r.slug.clone(), dt)
@@ -338,9 +362,24 @@ async fn r_sitemap(
     let result = rsx! {
         urlset {
             xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9",
+
+            for c in cats {
+                url {
+                    loc { r"{q.base_url}/categories/{c.slug}" }
+                    if let Some(ts) = &pubdate { lastmod { "{ts}" } }
+                }
+            }
+
+            for tag in tags {
+                url {
+                    loc { r"{q.base_url}/tags/{tag.slug}" }
+                    if let Some(ts) = &pubdate { lastmod { "{ts}" } }
+                }
+            }
+
             for (slug, ts) in blogs {
                 url {
-                    loc {"{q.base_url}/{slug}/"}
+                    loc { r"{q.base_url}/{slug}" }
                     if let Some(ts) = ts { lastmod { "{ts}" } }
                 }
             }

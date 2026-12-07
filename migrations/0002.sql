@@ -231,6 +231,36 @@ BEFORE DELETE ON records
 BEGIN UPDATE blogs SET thumbnail_url = NULL WHERE thumbnail = OLD.id; END;
 
 
+CREATE TRIGGER blog_tags_count_ai
+AFTER INSERT ON blog_tag
+BEGIN UPDATE blog_tags SET count = count + 1 WHERE id = NEW.tag; END;
+
+CREATE TRIGGER blog_tags_count_ad
+AFTER DELETE ON blog_tag
+BEGIN UPDATE blog_tags SET count = count - 1 WHERE id = OLD.tag; END;
+
+
+create trigger if not exists blogs_category_count_insert
+after insert on blogs begin
+    update blog_categories set count = count + 1 where id = new.category;
+end;
+
+create trigger if not exists blogs_category_count_delete
+after delete on blogs begin
+    update blog_categories set count = count - 1 where id = old.category;
+end;
+
+create trigger if not exists blogs_category_count_update
+after update of category on blogs
+when old.category is not new.category begin
+    update blog_categories set count = count - 1 where id = old.category;
+    update blog_categories set count = count + 1 where id = new.category;
+end;
+
+update blog_categories set
+    count = (select count(*) from blogs where category = blog_categories.id)
+;
+
 create trigger blogs_thumbnail_update
 after update of thumbnail on blogs
 when old.thumbnail is not new.thumbnail
@@ -261,5 +291,4 @@ UPDATE blogs SET
         AND blogs.thumbnail_url IS NOT NULL AND blogs.thumbnail_url <> '';
 
 COMMIT;
-
 

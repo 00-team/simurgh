@@ -1,6 +1,6 @@
 import * as a from 'abi'
 import { Record, RecordKind, RecordUsages } from 'abi'
-import { on } from 'solid-js'
+import { Component, on } from 'solid-js'
 import { A, useNavigate, useParams, useSearchParams } from '@solidjs/router'
 import {
     For,
@@ -145,7 +145,7 @@ export default () => {
             }}
             search={state.tag}
             on_delete={on_delete}
-            on_search={tag => setState('tag', tag)}
+            on_search={tag => setState({ tag, page: 0 })}
         />
     )
 }
@@ -383,32 +383,32 @@ function RecordsPage(props: RecordsPageProps) {
         </nav>
     )
 
-    const render_card = (record: Record) => (
-        <li class='rec-card' data-kind={record.kind}>
+    const RenderCard: Component<{r: Record}> = P => (
+        <li class='rec-card' data-kind={P.r.kind}>
             <button
                 type='button'
                 class='rec-card-open'
-                onClick={() => open_record(record)}
+                onClick={() => open_record(P.r)}
             >
                 <span class='rec-card-media'>
-                    {render_media(record, false)}
+                    {render_media(P.r, false)}
                     <span class='rec-card-chip rec-card-chip-kind'>
-                        {KIND_LABELS[record.kind]}
+                        {KIND_LABELS[P.r.kind]}
                     </span>
-                    <Show when={record.kind !== 'photo'}>
+                    <Show when={P.r.kind !== 'photo'}>
                         <span class='rec-card-chip rec-card-chip-duration'>
-                            {format_duration(record.duration)}
+                            {format_duration(P.r.duration)}
                         </span>
                     </Show>
                 </span>
                 <span class='rec-card-body'>
-                    <span class='rec-card-tag' data-empty={record.tag === ''}>
-                        {record.tag === '' ? 'بدون برچسب' : record.tag}
+                    <span class='rec-card-tag' data-empty={P.r.tag === ''}>
+                        {P.r.tag === '' ? 'بدون برچسب' : P.r.tag}
                     </span>
                     <span class='rec-card-meta'>
-                        <span>{format_size(record.size)}</span>
-                        <span>{format_number(record.usage_count)} استفاده</span>
-                        <Show when={record.external_usage}>
+                        <span>{format_size(P.r.size)}</span>
+                        <span>{format_number(P.r.usage_count)} استفاده</span>
+                        <Show when={P.r.external_usage}>
                             <span>خارجی</span>
                         </Show>
                     </span>
@@ -416,12 +416,12 @@ function RecordsPage(props: RecordsPageProps) {
             </button>
             <div class='rec-card-footer'>
                 <Show
-                    when={confirm_delete_id() === record.id}
+                    when={confirm_delete_id() === P.r.id}
                     fallback={
                         <button
                             type='button'
                             class='rec-button rec-button-small rec-button-danger'
-                            onClick={() => set_confirm_delete_id(record.id)}
+                            onClick={() => set_confirm_delete_id(P.r.id)}
                         >
                             {render_icon('trash')}
                             <span>حذف</span>
@@ -432,7 +432,7 @@ function RecordsPage(props: RecordsPageProps) {
                     <button
                         type='button'
                         class='rec-button rec-button-small rec-button-danger-solid'
-                        onClick={() => delete_record(record)}
+                        onClick={() => delete_record(P.r)}
                     >
                         بله، حذف
                     </button>
@@ -551,7 +551,7 @@ function RecordsPage(props: RecordsPageProps) {
                 >
                     <ul class='rec-grid'>
                         <For each={props.records}>
-                            {record => render_card(record)}
+                            {record => <RenderCard r={record} />}
                         </For>
                     </ul>
                 </Show>

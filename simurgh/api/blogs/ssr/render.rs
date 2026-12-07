@@ -73,7 +73,7 @@ pub fn render_blog(
                         p {
                             class: "simurgh-article-header__description",
                             itemprop: "description",
-                            "{blog.detail}"
+                            Multiline { value: &blog.detail }
                         }
 
                         dl {
@@ -379,4 +379,243 @@ pub fn ReadTime(value: i64) -> Element {
         .join(" و ");
 
     rsx! { "{values}" }
+}
+
+pub fn render_blogs<'a>(
+    blogs_it: impl Iterator<Item = (&'a BlogItem, &'a BlogCategory)>,
+    page: u32, pvec: &[u32], pages: u32, icat: Option<&BlogCategory>,
+    tag: &Option<BlogTag>, all_cats: &[BlogCategory],
+) -> String {
+    let tag = tag.as_ref().map(|t| (format!("/blogs/tags/{}", &t.slug), t));
+    let cat =
+        icat.as_ref().map(|t| (format!("/blogs/categories/{}", &t.slug), t));
+    let ccat = icat.as_ref().map(|c| c.id);
+
+    let base_url = if let Some((url, _)) = &cat {
+        url.as_str()
+    } else if let Some((url, _)) = &tag {
+        url.as_str()
+    } else {
+        "/blogs"
+    };
+
+    rsx! {
+        main {
+            id: "main-content",
+            class: "simurgh-blogs",
+            "aria-labelledby": "simurgh-archive-title",
+            itemscope: true,
+            itemtype: "https://schema.org/CollectionPage",
+
+            div {
+                class: "simurgh-blogs__container",
+
+                nav {
+                    class: "simurgh-breadcrumb",
+                    "aria-label": "مسیر صفحه",
+
+                    ol {
+                        class: "simurgh-breadcrumb__list",
+                        itemscope: true,
+                        itemtype: "https://schema.org/BreadcrumbList",
+
+                        BreadcrumbItem { name: "خانه", url: "/", pos: "1" }
+                        BreadcrumbItem { name: "مقالات", url: "/blogs", pos: "2" }
+                        if let Some((url , cat)) = &cat {
+                            BreadcrumbItem { name: &cat.label, url: url, pos: "3" }
+                        } else if let Some((url, tag)) = &tag {
+                            BreadcrumbItem { name: &tag.label, url: url, pos: "3" }
+                        }
+                    }
+                }
+
+                if let Some((_, tag)) = tag {
+                    header {
+                        class: "simurgh-archive-header simurgh-archive-header--tag",
+
+                        p {
+                            class: "simurgh-archive-header__eyebrow",
+                            span { "aria-hidden": true, "#"}
+                            "برچسب"
+                        }
+
+                        h1 {
+                            class: "simurgh-archive-header__title",
+                            id: "simurgh-archive-title",
+                            itemprop: "name",
+                            "{tag.label}"
+                        }
+
+                        p {
+                            class: "simurgh-archive-header__detail",
+                            itemprop: "description",
+                            Multiline { value: &tag.detail }
+                        }
+
+                        p {
+                            class: "simurgh-archive-header__count",
+                            "{tag.count} نوشته"
+                        }
+                    }
+                }
+
+                if let Some((_, cat)) = cat {
+                    header {
+                        class: "simurgh-archive-header simurgh-archive-header--category",
+                        p { class: "simurgh-archive-header__eyebrow", "دسته‌بندی" }
+
+                        h1 {
+                            class: "simurgh-archive-header__title",
+                            id: "simurgh-archive-title",
+                            itemprop: "name",
+                            "{cat.label}"
+                        }
+
+                        p {
+                            class: "simurgh-archive-header__detail",
+                            itemprop: "description",
+                            Multiline { value: &cat.detail }
+                        }
+
+                        p {
+                            class: "simurgh-archive-header__count",
+                            "{cat.count} نوشته"
+                        }
+                    }
+                }
+
+
+                nav {
+                    class: "simurgh-category-nav",
+                    "aria-labelledby": "simurgh-category-nav-title",
+
+                    h2 {
+                        class: "simurgh-category-nav__title",
+                        id: "simurgh-category-nav-title",
+                        "دسته‌بندی‌ها"
+                    }
+                    ul {
+                        class: "simurgh-category-nav__list",
+                        role: "list",
+                        li {
+                            class: "simurgh-category-nav__item",
+                            a {
+                                class: "simurgh-category-nav__link",
+                                href: "/blogs",
+                                "همه نوشته‌ها"
+                            }
+                        }
+
+                        for cat in all_cats {
+                            li {
+                                class: "simurgh-category-nav__item",
+                                if Some(cat.id) == ccat {
+                                    a {
+                                        class: "simurgh-category-nav__link",
+                                        href: "/blogs/categories/{cat.slug}",
+                                        "aria-current": "page",
+
+                                        "{cat.label}"
+                                        span { class: "simurgh-category-nav__count", "{cat.count}" }
+                                    }
+                                } else {
+                                    a {
+                                        class: "simurgh-category-nav__link",
+                                        href: "/blogs/categories/{cat.slug}",
+                                        "{cat.label}"
+                                        span { class: "simurgh-category-nav__count", "{cat.count}" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                section {
+                    class: "simurgh-blogs__section",
+                    "aria-labelledby": "simurgh-blogs-list-title",
+
+                    h2 {
+                        class: "simurgh-visually-hidden",
+                        id: "simurgh-blogs-list-title",
+                        "فهرست نوشته‌ها"
+                    }
+
+                    ul {
+                        class: "simurgh-blogs__list", role: "list",
+
+                        for (blog, cat) in blogs_it {
+                            li {
+                                class: "simurgh-blogs__item",
+                                BlogCard { cat: cat, blog: blog }
+                            }
+                        }
+                    }
+
+                    nav {
+                        class: "simurgh-pagination",
+                        "aria-label": "صفحه‌بندی نوشته‌ها",
+
+                        ul {
+                            class: "simurgh-pagination__list",
+                            role: "list",
+                            if page > 0 {
+                                li {
+                                    a {
+                                        class: "simurgh-pagination__link simurgh-pagination__link--prev",
+                                        href: "{base_url}?page={page - 1}",
+                                        rel: "prev",
+                                        "aria-label": "صفحه قبلی",
+
+                                        svg {
+                                            class: "simurgh-pagination__icon",
+                                            viewBox: "0 0 16 16",
+                                            "aria-hidden": "true",
+                                            focusable: "false",
+
+                                            path { d: "M6 3l5 5-5 5" }
+                                        }
+                                        span { class: "simurgh-pagination__label", "قبلی"}
+                                    }
+                                }
+                            }
+                            for p in pvec {
+                                li {
+                                    a {
+                                        class: "simurgh-pagination__link",
+                                        href: "{base_url}?page={p}",
+                                        "aria-label": "صفحه {p+1}",
+                                        "{p + 1}"
+                                    }
+                                }
+                            }
+                            
+                            if page < pages {
+                                li {
+                                    a {
+                                        class: "simurgh-pagination__link simurgh-pagination__link--next",
+                                        href: "{base_url}?page={page + 1}",
+                                        rel: "next",
+                                        "aria-label": "صفحه بعدی",
+
+                                        span { class: "simurgh-pagination__label", "بعدی" }
+                                        svg {
+                                            class: "simurgh-pagination__icon",
+                                            viewBox: "0 0 16 16",
+                                            "aria-hidden": "true",
+                                            focusable: "false",
+
+                                            path { d: "M10 3L5 8l5 5" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        p { class: "simurgh-pagination__status", "صفحه {page+1} از {pages+1}" }
+                    }
+                }
+            }
+        }
+    }
+    .render()
 }

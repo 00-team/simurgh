@@ -429,6 +429,7 @@
 
     // media
     &-media {
+
         &-image,
         &-video {
             display: block;
@@ -466,7 +467,7 @@
         padding: 24px;
         overflow-y: auto;
         background: rgba(10, 10, 11, 0.72);
-        animation: rec-fade-in var(--rec-enter) var(--rec-ease);
+        // animation: rec-fade-in var(--rec-enter) var(--rec-ease);
     }
 
     &-dialog {
@@ -693,6 +694,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+
         &-overlay,
         &-dialog {
             animation: none;

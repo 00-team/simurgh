@@ -446,7 +446,8 @@ function CatsPageInner(props: CategorysPageProps) {
                                 حذف دسته‌بندی «{tag().label}»
                             </h2>
                             <p class='tags-page__dialog-text'>
-                                این کار قابل بازگشت نیست
+                                این کار قابل بازگشت نیست <br />
+                                با حذف این دسته بندی تمامی بلاگ های زیرمجموعه این دسته‌بندی نیز حذف خواهند شد
                             </p>
                             <div class='tags-page__dialog-actions'>
                                 <button
