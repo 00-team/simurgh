@@ -62,7 +62,7 @@ export default defineConfig(env => {
             assetsDir: 'simurgh-assets',
             rollupOptions: {
                 input: {
-                    // index: 'index.html',
+                    index: 'app/index.html',
                     clean: 'app/html/clean.html',
                 },
                 output: { hashCharacters: 'hex' },
