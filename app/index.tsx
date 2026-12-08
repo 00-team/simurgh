@@ -26,9 +26,7 @@ const Dash: Component<RouteSectionProps> = P => {
     return (
         <div class='dash-fnd'>
             <Sidebar />
-            <div class='content-fnd'>
-                {P.children}
-            </div>
+            <div class='content-fnd'>{P.children}</div>
             <Popup />
         </div>
     )
@@ -41,7 +39,7 @@ const Root = () => {
                 <Route path='/' component={() => <Home />} />
                 <Route path='/docs' component={() => <Docs />} />
                 <Route path='/login' component={() => <Login />} />
-                <Show when={self.loged_in} fallback={<Login />}>
+                <Show when={self.loged_in}>
                     <Show when={self.user.admin}>
                         <Route path='/admin' component={Dash}>
                             <Route

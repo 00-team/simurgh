@@ -19,6 +19,7 @@ impl Config {
     pub const SUBSCRIPTION_TOLERANCE: i64 = 14 * 86400;
 
     pub const API_VERSION: &str = "0.1.0";
+    #[cfg(debug_assertions)]
     pub const PORT: u16 = 7700;
     // pub const RECORD_DIR: &'static str = "./record/";
     pub const TOKEN_ABC: &[u8] = b"!@#$%^&*_+abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*_+";
