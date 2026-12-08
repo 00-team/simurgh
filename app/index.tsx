@@ -40,7 +40,7 @@ const Root = () => {
             <Router>
                 <Route path='/' component={() => <Home />} />
                 <Route path='/docs' component={() => <Docs />} />
-                <Route path='/login' component={Login} />
+                <Route path='/login' component={() => <Login />} />
                 <Show when={self.loged_in} fallback={<Login />}>
                     <Show when={self.user.admin}>
                         <Route path='/admin' component={Dash}>
