@@ -7,6 +7,7 @@ use std::fs::read_to_string;
 #[routes]
 #[get("/")]
 #[get("/docs")]
+#[get("/login")]
 #[get("/projects")]
 #[get("/projects/{path:.*}")]
 // #[get("/projects/admin")]
