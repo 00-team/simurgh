@@ -89,7 +89,7 @@ const User = () => {
                     fallback={
                         <Editable onClick={() => setState({ edit_name: true })}>
                             <span class='title_small'>
-                                {self.user.name || 'اسم شما'}
+                                #{self.user.id} | {self.user.name || 'اسم شما'}
                             </span>
                         </Editable>
                     }

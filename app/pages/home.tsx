@@ -1,8 +1,9 @@
 import { A } from '@solidjs/router'
 import './style/home.scss'
+import './style/home-common.scss'
 
 import { createSignal as create_signal, For, Show } from 'solid-js'
-import type { JSX } from 'solid-js'
+import type { Component, JSX } from 'solid-js'
 import { self } from 'store'
 import { LogoGood } from 'icons'
 
@@ -20,10 +21,10 @@ const contact_telegram = '@i007c'
 // -----------------------------------------------------------------------------
 
 const nav_links: NavLink[] = [
-    { label: 'درباره سیمرغ', href: '#about' },
+    { label: 'درباره سیمرغ', href: '/#about' },
     // { label: 'تعرفه‌ها', href: '#pricing' },
     { label: 'مستندات', href: docs_url },
-    { label: 'ارتباط با ما', href: '#contact' },
+    { label: 'ارتباط با ما', href: '/#contact' },
 ]
 
 const features: Feature[] = [
@@ -185,7 +186,7 @@ function render_hero(): JSX.Element {
                         اپ خود نمایش دهید.
                     </p>
                     <div class='smg-hero-actions'>
-<A
+                        <A
                             class='smg-button smg-button-primary'
                             href='#contact'
                         >
@@ -293,8 +294,8 @@ function render_contact(): JSX.Element {
                 <div class='smg-section-head'>
                     <h2 class='smg-section-title'>ارتباط با ما</h2>
                     <p class='smg-section-lead'>
-                        می خواید از سیمرغ استفاده کنید یا سوال دارید؟
-                        با ما در ارتباط باشید!
+                        می خواید از سیمرغ استفاده کنید یا سوال دارید؟ با ما در
+                        ارتباط باشید!
                     </p>
                 </div>
 
@@ -322,7 +323,7 @@ function render_contact(): JSX.Element {
     )
 }
 
-function render_footer(): JSX.Element {
+export const HomeFooter: Component = () => {
     return (
         <footer class='smg-footer'>
             <div class='smg-container smg-footer-inner'>
@@ -361,7 +362,7 @@ export default function home_page(): JSX.Element {
                 {/* {render_pricing()} */}
                 {render_contact()}
             </main>
-            {render_footer()}
+            <HomeFooter />
         </div>
     )
 }

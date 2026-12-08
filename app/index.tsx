@@ -17,6 +17,7 @@ const Blog = lazy(() => import('pages/blog'))
 const Blogs = lazy(() => import('pages/blogs'))
 const Editor = lazy(() => import('pages/editor'))
 const Home = lazy(() => import('pages/home'))
+const Docs = lazy(() => import('pages/docs'))
 
 import './style/base.scss'
 import './style/fonts/imports.scss'
@@ -38,6 +39,7 @@ const Root = () => {
         <>
             <Router>
                 <Route path='/' component={() => <Home />} />
+                <Route path='/docs' component={() => <Docs />} />
                 <Route path='/login' component={Login} />
                 <Show when={self.loged_in} fallback={<Login />}>
                     <Show when={self.user.admin}>

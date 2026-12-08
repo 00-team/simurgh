@@ -70,20 +70,20 @@ impl Modify for AddSecurity {
                     schema.add_security_scheme(
                         concat!("ah_", $name),
                         SecurityScheme::ApiKey(ApiKey::Header(
-                            ApiKeyValue::new(concat!("x-dokon-auth-", $name)),
+                            ApiKeyValue::new(concat!("x-simurgh-auth-", $name)),
                         )),
                     );
                     schema.add_security_scheme(
                         concat!("ac_", $name),
                         SecurityScheme::ApiKey(ApiKey::Cookie(
-                            ApiKeyValue::new(concat!("x-dokon-auth-", $name)),
+                            ApiKeyValue::new(concat!("x-simurgh-auth-", $name)),
                         )),
                     );
                 };
             }
 
             ss!("user");
-            // ss!("golem");
+            ss!("project");
             // ss!("ssr");
         }
 

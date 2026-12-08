@@ -1,52 +1,5 @@
 .smg-page {
     // colors: one neutral ramp, one accent (firouzeh / turquoise)
-    --smg-bg: #111213;
-    --smg-surface: #171919;
-    --smg-surface-raised: #1e2121;
-    --smg-border: rgba(236, 240, 239, 0.1);
-    --smg-text: #ecefee;
-    --smg-text-secondary: #a3abaa;
-    --smg-text-muted: #7c8483;
-    --smg-accent: #5cc4b4;
-    --smg-accent-soft: rgba(92, 196, 180, 0.2);
-    --smg-on-accent: #0c1f1c;
-    --smg-button-hover: #ffffff;
-
-    // spacing, 4px scale
-    --smg-space-1: 4px;
-    --smg-space-2: 8px;
-    --smg-space-3: 12px;
-    --smg-space-4: 16px;
-    --smg-space-5: 20px;
-    --smg-space-6: 24px;
-    --smg-space-8: 32px;
-    --smg-space-12: 48px;
-    --smg-space-16: 64px;
-    --smg-space-24: 96px;
-
-    // 'Graduate'; 'iranLight'; 'iranBold'; 'yekanBold'; 'yekan'; 'arvand';
-    // 'arvandBold'; 'ordibehesht'; 'vazir'; 'Jakarta'; 'Zan'; 'Titillium';
-
-    // type
-    --smg-font: 'iranBold', system-ui, sans-serif;
-    --smg-font-en: 'Titillium', system-ui, sans-serif;
-    --smg-font-sm: 14px;
-    --smg-font-base: 16px;
-    --smg-font-lg: 18px;
-    --smg-font-h3: 20px;
-    --smg-font-h2: 32px;
-    --smg-font-h1: 44px;
-    --smg-weight-regular: 400;
-    --smg-weight-medium: 500;
-    --smg-weight-semibold: 600;
-
-    // shape and motion
-    --smg-radius-control: 8px;
-    --smg-radius-card: 16px;
-    --smg-container-width: 1120px;
-    --smg-nav-height: 64px;
-    --smg-duration: 120ms;
-    --smg-ease: ease;
 
     min-height: 100vh;
     background-color: var(--smg-bg);
@@ -613,52 +566,4 @@
     &:hover {
         color: var(--smg-accent);
     }
-}
-
-// ---- footer -----------------------------------------------------------------
-
-.smg-footer {
-    padding-block: var(--smg-space-12) var(--smg-space-8);
-    border-top: 1px solid var(--smg-border);
-}
-
-.smg-footer-inner {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--smg-space-8);
-
-    @media (max-width: 799px) {
-        flex-direction: column;
-    }
-}
-
-.smg-footer-text {
-    margin-top: var(--smg-space-3);
-    color: var(--smg-text-muted);
-    font-size: var(--smg-font-sm);
-}
-
-.smg-footer-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--smg-space-2) var(--smg-space-6);
-}
-
-.smg-footer-link {
-    color: var(--smg-text-secondary);
-    font-size: var(--smg-font-sm);
-    transition-property: color;
-    transition-duration: var(--smg-duration);
-    transition-timing-function: var(--smg-ease);
-
-    &:hover {
-        color: var(--smg-text);
-    }
-}
-
-.smg-footer-copy {
-    margin-top: var(--smg-space-12);
-    color: var(--smg-text-muted);
-    font-size: 13px;
 }
